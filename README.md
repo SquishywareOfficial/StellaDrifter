@@ -2,6 +2,8 @@
 
 Slow pan-and-zoom tours of high-resolution space images.
 
+Download [Stella Drifter for Windows x64](https://github.com/SquishywareOfficial/StellaDrifter/releases/latest/download/Stella-Drifter-Windows-x64.exe). The portable EXE runs without an installer and includes the TIFF importer. [All releases and checksums](https://github.com/SquishywareOfficial/StellaDrifter/releases)
+
 Double-click **Stella Drifter.exe** in File Explorer. Pick an image in the library window, then choose **Open viewer**. The viewer opens fullscreen. Press **Esc** or choose **Exit viewer** to return to the library. Choose the fullscreen button or press **F11** to toggle between fullscreen and a regular window. Closing the library closes the application.
 
 Move the mouse to bring the fullscreen controls and cursor back. The cursor hides after about 3.5 seconds of inactivity. **Space** pauses or resumes playback. Playback also pauses when the viewer is hidden or minimized.
@@ -32,6 +34,8 @@ npm run build
 ```
 
 The build downloads and verifies the pinned libvips archive and writes the portable app to `dist\Stella Drifter.exe`. To run the desktop app from source, run `npm run setup:vips` once and then `npm run desktop`.
+
+GitHub Actions builds and tests changes to `main` and pull requests. To publish a release, update the package version and lockfile, then push a matching tag such as `v1.1.1`. The workflow publishes the portable EXE, third-party source archive, and SHA-256 checksums together.
 
 ## Use the CLI
 

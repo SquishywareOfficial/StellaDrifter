@@ -19,9 +19,15 @@ toolchain. The wrapper and its plug-ins retain their upstream terms.
 [electron-builder source](https://github.com/electron-userland/electron-builder/tree/electron-builder%4026.18.0)
 and [NSIS licensing](https://nsis.sourceforge.io/License).
 
-When distributing a portable binary, retain the license notices and meet the
-applicable corresponding-source requirements for its bundled libraries. The
-links above identify the upstream versions and build recipes.
+Each official release provides `Stella-Drifter-Third-Party-Source.tar.gz` next
+to the portable binary. It includes matching library sources, build recipes
+and patches, and a copy of the packaged notices.
+[GitHub releases](https://github.com/SquishywareOfficial/StellaDrifter/releases).
+
+To use compatible replacement libraries, extract the portable EXE with
+7-Zip. FFmpeg's `ffmpeg.dll` sits beside the unpacked `Stella Drifter.exe`.
+The libvips DLLs are in `resources/vips/bin`. Open the unpacked EXE after
+replacing the library.
 
 ## Imported images
 

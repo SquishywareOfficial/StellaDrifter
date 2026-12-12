@@ -1,0 +1,232 @@
+{
+  "buildDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "ffmpeg": {
+    "repository": "https://chromium.googlesource.com/chromium/third_party/ffmpeg.git",
+    "revision": "9db86ce5b5b454dfc96c435f9f0723012980c37f"
+  },
+  "vipsLibraries": {
+    "aom": "3.15.3",
+    "archive": "3.8.11",
+    "cairo": "1.18.6",
+    "cgif": "0.5.4",
+    "exif": "0.6.26",
+    "expat": "2.11.0",
+    "ffi": "3.8.2",
+    "fontconfig": "2.18.4",
+    "freetype": "2.15.0",
+    "fribidi": "1.0.18",
+    "glib": "2.91.0",
+    "harfbuzz": "15.2.0",
+    "heif": "1.23.7",
+    "highway": "1.4.0",
+    "imagequant": "2.4.1",
+    "lcms": "2.20",
+    "mozjpeg": "0826579",
+    "pango": "1.58.2",
+    "pixman": "0.46.4",
+    "png": "1.6.59",
+    "proxy-libintl": "0.5",
+    "rsvg": "2.63.4",
+    "tiff": "4.7.2",
+    "uhdr": "2.0.2",
+    "vips": "8.19.0",
+    "webp": "1.6.0",
+    "xml2": "2.15.4",
+    "zlib-ng": "2.3.3"
+  },
+  "archives": [
+    [
+      "build-win64-mxe-8.19.0.tar.gz",
+      "https://codeload.github.com/libvips/build-win64-mxe/tar.gz/44e457a602120e178a501b4099c44ad40820a09e",
+      "a6ec85b6677ed4616449e4c5d7e841a4a027168eefc919d1d60cd4dbaf759fbc"
+    ],
+    [
+      "mxe-llvm-mingw-20261105.tar.gz",
+      "https://codeload.github.com/kleisauke/mxe/tar.gz/ed10e008aa5926ab4aa9fb1226aee9e889f1aa1f",
+      "15c4e040a0250175f6dce9cd4213dcea789789eb60956e75a2ab5a88820182a8"
+    ],
+    [
+      "vips-8.19.0.tar.xz",
+      "https://github.com/libvips/libvips/releases/download/v8.19.0/vips-8.19.0.tar.xz",
+      "a2eb91459bd12bbe25c5a76e186efb410f56291bec4b8939a40f80228c153464"
+    ],
+    [
+      "glib-2.91.0.tar.xz",
+      "https://download.gnome.org/sources/glib/2.91/glib-2.91.0.tar.xz",
+      "f1bd54b70a58aabd408adf9bb48c5e9e2dfa7894c4c5be26ba508f088a704dcf"
+    ],
+    [
+      "pango-1.58.2.tar.xz",
+      "https://download.gnome.org/sources/pango/1.58/pango-1.58.2.tar.xz",
+      "342385b6ca3b7c73455d7c80a13b7dbe4489e00bc3bd4c5bd6ed4dce421e374a"
+    ],
+    [
+      "fribidi-1.0.18.tar.xz",
+      "https://github.com/fribidi/fribidi/releases/download/v1.0.18/fribidi-1.0.18.tar.xz",
+      "1de5e8073d035388b71d0b2d452b1da1f8caeea8a7702997b401fe1b6250727f"
+    ],
+    [
+      "libexif-0.6.26.tar.xz",
+      "https://github.com/libexif/libexif/releases/download/v0.6.26/libexif-0.6.26.tar.xz",
+      "4a055ed6575e61ca46c3172be3c753cc16c9becd0f99ec71d58dd0e471476c0c"
+    ],
+    [
+      "libheif-1.23.7.tar.gz",
+      "https://github.com/strukturag/libheif/releases/download/v1.23.7/libheif-1.23.7.tar.gz",
+      "f7483e818503ea6224c8863e4a56ac02c7089021a98472c811c12aa19faf2475"
+    ],
+    [
+      "librsvg-2.63.4.tar.xz",
+      "https://download.gnome.org/sources/librsvg/2.63/librsvg-2.63.4.tar.xz",
+      "31f07d9350dad3f8964fd613c31309ac160fdef13dfac59df6fd082de78d6e8f"
+    ],
+    [
+      "proxy-libintl-0.5.tar.gz",
+      "https://github.com/frida-forks/proxy-libintl/tarball/33934de09af6a6627eb44e310a8079df009abdbb",
+      "e6601ec7649394e292eb31af3292eda992a9b927d8cc4392c7a33bd6c51e9f44"
+    ],
+    [
+      "cairo-1.18.6.tar.xz",
+      "https://cairographics.org/releases/cairo-1.18.6.tar.xz",
+      "1c767308174337a74694da0f3ec069c271452163a1ef4540964c50c301f157d4"
+    ],
+    [
+      "libaom-3.15.3.tar.gz",
+      "https://storage.googleapis.com/aom-releases/libaom-3.15.3.tar.gz",
+      "12c01dc731ed7b5a999e28120b45bf58a002ba3435a4ba2cfbc1e084a27c9c04"
+    ],
+    [
+      "libarchive-3.8.11.tar.xz",
+      "https://github.com/libarchive/libarchive/releases/download/v3.8.11/libarchive-3.8.11.tar.xz",
+      "a3dc0872b1b39da34dc18ef1b944f0f11ffd37425d70ae04be679279f1cf43d2"
+    ],
+    [
+      "cgif-0.5.4.tar.gz",
+      "https://codeload.github.com/dloebl/cgif/tar.gz/2dfb49c22fbe3894e46731f7e3b6ffa84311e44e",
+      "06d4d712f43439318adc6397b9977fed59249f2f0cd4e44e046e8289fe06b0e2"
+    ],
+    [
+      "expat-2.11.0.tar.xz",
+      "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.xz",
+      "61e7614b602201c28a189dafee78f5bceaee192bbde46a930752ff09cf5542fa"
+    ],
+    [
+      "libffi-3.8.2.tar.gz",
+      "https://github.com/libffi/libffi/releases/download/v3.8.2/libffi-3.8.2.tar.gz",
+      "a699fda2b090c4b46cb79cf60c4dacfce480eb05742c0de66acf3af174a47f92"
+    ],
+    [
+      "fontconfig-2.18.4.tar.xz",
+      "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.18.4/fontconfig-2.18.4.tar.xz",
+      "95013637eff5f81d4871dd16cd098c273264c16d0f9f0b27cc43b81b2794bee3"
+    ],
+    [
+      "freetype-2.15.0.tar.gz",
+      "https://codeload.github.com/freetype/freetype/tar.gz/37515cf56ba3349656049edbed89ffc6f6466f2d",
+      "9efee8b0508e142f38d1c7e2e192d3e5041aa4bbf6c2ab1a901518211f76a914"
+    ],
+    [
+      "harfbuzz-15.2.0.tar.xz",
+      "https://github.com/harfbuzz/harfbuzz/releases/download/15.2.0/harfbuzz-15.2.0.tar.xz",
+      "e2ec49090744383cdbe7df808c1cedaafba06a97be8dc4211fe546ba585f12cb"
+    ],
+    [
+      "highway-1.4.0.tar.gz",
+      "https://github.com/google/highway/releases/download/1.4.0/highway-1.4.0.tar.gz",
+      "36f672ab48ddb3c8555e9e89e16fe400cd7d16c6eb455a1a3d0c146a63ababdc"
+    ],
+    [
+      "libimagequant-2.4.1.tar.gz",
+      "https://codeload.github.com/lovell/libimagequant/tar.gz/9c6eca0f62c9fe63650c1f15e527bc94b280f4d2",
+      "5e4754a8be0a3cd7602bd02c11c755f0648a31dea4e69707c49a9ac9623e2888"
+    ],
+    [
+      "lcms2-2.20.tar.gz",
+      "https://github.com/mm2/Little-CMS/releases/download/lcms2.20/lcms2-2.20.tar.gz",
+      "18ff5504fa9cc8a2b1f3591180d90ead16c8a2ea78e530523b46eab70e1ca6b9"
+    ],
+    [
+      "mozjpeg-0826579.tar.gz",
+      "https://github.com/mozilla/mozjpeg/tarball/08265790774cd0714832c9e675522acbe5581437",
+      "375d19302f09dfa267651dcfd3ddb62862ab3a488862b6168ce755bb1a925860"
+    ],
+    [
+      "pixman-0.46.4.tar.gz",
+      "https://cairographics.org/releases/pixman-0.46.4.tar.gz",
+      "d09c44ebc3bd5bee7021c79f922fe8fb2fb57f7320f55e97ff9914d2346a591c"
+    ],
+    [
+      "libpng-1.6.59.tar.gz",
+      "https://codeload.github.com/pnggroup/libpng/tar.gz/cd952f49f95bb27154ae77dbb103032d95f6e580",
+      "ef1bccad2b2a58eb3c09e06ffe3b72b8604abda8b5011e4c4bb5391989040f26"
+    ],
+    [
+      "tiff-4.7.2.tar.xz",
+      "https://download.osgeo.org/libtiff/tiff-4.7.2.tar.xz",
+      "4996f0c4f93094719b1ca5c6279b20e588773ba8a247533e486416fb662ddb88"
+    ],
+    [
+      "libultrahdr-2.0.2.tar.gz",
+      "https://codeload.github.com/google/libultrahdr/tar.gz/e5f5a022fe96fc4dc2ee35c19f733a50df807abe",
+      "5a7b6347a4a32c6936b81392cd6394250649380202f86c8214042aa645cc385c"
+    ],
+    [
+      "libwebp-1.6.0.tar.gz",
+      "https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz",
+      "e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564"
+    ],
+    [
+      "libxml2-2.15.4.tar.xz",
+      "https://download.gnome.org/sources/libxml2/2.15/libxml2-2.15.4.tar.xz",
+      "98087fd181d9070724f3fbc65c7377db03038eb92bd882374daff44940138821"
+    ],
+    [
+      "zlib-ng-2.3.3.tar.gz",
+      "https://codeload.github.com/zlib-ng/zlib-ng/tar.gz/12731092979c6d07f42da27da673a9f6c7b13586",
+      "a0d2a5d122c84b56a793a1553a9c3327fb2eb7469bf7a86b79e3c7be5d92e8d6"
+    ],
+    [
+      "libcxx-LICENSE.txt",
+      "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.5/libcxx/LICENSE.TXT",
+      "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+    ],
+    [
+      "libunwind-LICENSE.txt",
+      "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-23.1.5/libunwind/LICENSE.TXT",
+      "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+    ],
+    [
+      "electron-45.7.0.tar.gz",
+      "https://codeload.github.com/electron/electron/tar.gz/refs/tags/v45.7.0",
+      "096927876741f813e22322050dac1088902212a350bb47029f3d53e9569d81a0"
+    ],
+    [
+      "chromium-156.0.8078.129-DEPS",
+      "https://raw.githubusercontent.com/chromium/chromium/156.0.8078.129/DEPS",
+      "57eae1aba8cb06a08cb459f13c7d60da4b875bb1c0150ac8209a04eb89b84718"
+    ],
+    [
+      "electron-builder-26.18.0.tar.gz",
+      "https://codeload.github.com/electron-userland/electron-builder/tar.gz/e2a8604535bdc626bd068ddf5b6afb67bed45725",
+      "e0c1606c6407e7dc318bfb8a5fa5a71f921303a13a10e1fa39fbfdabc0ab0bcd"
+    ],
+    [
+      "nsis-3.12.tar.gz",
+      "https://codeload.github.com/kichik/nsis/tar.gz/5150a9e60de8e2a5f2e1cfa8d39f686932cd8fb5",
+      "47b28fdf357c991d432312178a223769e305447b4bc3a4deeb6ef9e4d136ff3b"
+    ],
+    [
+      "nsis-toolset-1.2.1-windows.sh",
+      "https://raw.githubusercontent.com/electron-userland/electron-builder-binaries/427d76149394b945fa4e370b3ba42a0276a76879/packages/nsis/assets/nsis-windows.sh",
+      "e07687b44d9b95bb7a14c316193a249fe8bc9079a4ca0f21d79b71b0298ea7bf"
+    ],
+    [
+      "stdutils-1.14.tar.gz",
+      "https://codeload.github.com/lordmulder/stdutils/tar.gz/4e1117321001e54dcd2c52f72d3c359d5215e426",
+      "3687ab4e09005a8a0b93c1a07a36285d93466070e94b8bf6f12781fb53c419e1"
+    ]
+  ]
+}

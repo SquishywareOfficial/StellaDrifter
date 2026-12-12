@@ -1,0 +1,109 @@
+name: Windows build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Check the release version
+        if: github.ref_type == 'tag'
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -cne "v$version") {
+            throw "Release tag $env:GITHUB_REF_NAME must match package.json version v$version."
+          }
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Check executable and bundled files
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $exe = Get-Item -LiteralPath 'dist/Stella Drifter.exe'
+          if ($exe.VersionInfo.ProductName -cne 'Stella Drifter' -or $exe.VersionInfo.ProductVersion -cne $version) {
+            throw 'Unexpected product name or version in the portable executable.'
+          }
+          foreach ($notice in @('LICENSE', 'COPYING.WTFPL', 'THIRD-PARTY-NOTICES.md', 'LICENSE.electron.txt',
+              'LICENSES.chromium.html', 'LICENSE.OpenSeadragon.txt', 'resources/vips/LICENSE')) {
+            Get-Item -LiteralPath (Join-Path 'dist/win-unpacked' $notice) | Out-Null
+          }
+          & 'dist/win-unpacked/resources/vips/bin/vips.exe' --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prepare the release downloads
+        if: github.ref_type == 'tag'
+        run: |
+          node scripts/collect-release-sources.mjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item -LiteralPath 'dist/Stella Drifter.exe' -Destination 'dist/release/Stella-Drifter-Windows-x64.exe'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.ref_type == 'tag'
+        with:
+          name: windows-release
+          path: |
+            dist/release/Stella-Drifter-Windows-x64.exe
+            dist/release/Stella-Drifter-Third-Party-Source.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-release
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          exe=Stella-Drifter-Windows-x64.exe
+          source=Stella-Drifter-Third-Party-Source.tar.gz
+          sha256sum "$exe" "$source" > SHA256SUMS.txt
+
+          if draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [[ "$draft" == false ]]; then
+              assets=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+              for asset in "$exe" "$source" SHA256SUMS.txt; do
+                grep -Fxq "$asset" <<< "$assets" || { echo "Published release is missing $asset."; exit 1; }
+              done
+              exit 0
+            fi
+          else
+            cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
+          Download **Stella-Drifter-Windows-x64.exe** and run it on a Windows x64 PC. The app runs without an installer and includes the TIFF importer.
+
+          The EXE is unsigned. Import a TIFF from the library window to get started.
+
+          **Stella-Drifter-Third-Party-Source.tar.gz** includes the bundled components' notices, matching library source archives, and build recipes. **SHA256SUMS.txt** contains the checksums for both downloads.
+          EOF
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+              --title "Stella Drifter $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
+
+          gh release upload "$GITHUB_REF_NAME" "$exe" "$source" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
