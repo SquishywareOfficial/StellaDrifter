@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0c121c">
-  <title>Stella Drifter</title>
+  <title>Stella Drifter Options</title>
   <link rel="stylesheet" href="/launcher.css">
   <script type="module" src="/launcher.mjs"></script>
 </head>
@@ -23,8 +23,11 @@
     </section>
 
     <div class="actions" id="library-actions">
-      <button type="button" id="pick-tiff">Import TIFF…</button>
-      <button type="button" id="open-viewer" class="primary" disabled>Open viewer</button>
+      <div class="button-group">
+        <button type="button" id="download-image">Download Image</button>
+        <button type="button" id="pick-tiff">Import Tiff</button>
+      </div>
+      <button type="button" id="open-viewer" class="primary" disabled>Launch Stella Drifter</button>
     </div>
 
     <form id="import-form" hidden>
@@ -39,12 +42,12 @@
       </div>
     </form>
 
-    <section id="import-progress" aria-label="Import progress" hidden>
+    <section id="import-progress" aria-label="Image progress" hidden>
       <div class="progress-label">
         <span id="progress-text">Reading TIFF…</span>
         <output id="progress-percent"></output>
       </div>
-      <progress id="progress-bar" aria-label="TIFF import progress" max="100"></progress>
+      <progress id="progress-bar" aria-label="Image progress" max="100"></progress>
       <button type="button" id="cancel-import">Cancel import</button>
     </section>
 
@@ -56,6 +59,45 @@
       </div>
       <button type="button" id="choose-folder">Change…</button>
     </div>
+    <div class="storage-bar">
+      <dl>
+        <div><dt>App data used</dt><dd id="app-data-used">Calculating…</dd></div>
+        <div><dt>Processed images</dt><dd id="processed-images-used">Calculating…</dd></div>
+      </dl>
+      <button type="button" id="manage-library">Manage Library</button>
+    </div>
   </main>
+  <dialog id="download-dialog" aria-labelledby="download-title">
+    <h2 id="download-title">Download Image</h2>
+    <div class="dialog-content">
+      <p id="download-status" role="status">Loading images…</p>
+      <div id="download-scenes" class="download-scenes" role="group" aria-label="Roman images"></div>
+      <div class="field" id="download-options" hidden>
+        <label for="download-size">Resolution</label>
+        <select id="download-size"></select>
+        <p id="download-credit"></p>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="close-download">Close</button>
+      <button type="button" id="download-import" class="primary" disabled>Download and Import</button>
+    </div>
+  </dialog>
+  <dialog id="manage-dialog" aria-labelledby="manage-title">
+    <h2 id="manage-title">Manage Library</h2>
+    <div class="dialog-content">
+      <p id="manage-directory"></p>
+      <p id="manage-status" role="status"></p>
+      <ul id="manage-images" class="manage-images" aria-label="Processed images"></ul>
+      <div id="pending-cleanup" class="pending-cleanup" hidden>
+        <output id="pending-size"></output>
+        <button type="button" id="retry-cleanup">Retry cleanup</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="delete-all" class="danger" disabled>Delete All</button>
+      <button type="button" id="close-manage">Close</button>
+    </div>
+  </dialog>
 </body>
 </html>

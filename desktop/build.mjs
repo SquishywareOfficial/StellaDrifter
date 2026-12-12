@@ -28,7 +28,7 @@ await build({
     directories: { output: 'dist' },
     toolsets: { nsis },
     files: [
-      'package.json', 'app.mjs', 'importer.mjs', 'libvips.mjs', 'server.mjs', 'tour.json',
+      'package.json', 'app.mjs', 'importer.mjs', 'libvips.mjs', 'server.mjs', 'tour.json', 'StellaDrifterDownloads.json',
       'desktop/**/*', '!desktop/build.mjs', '!desktop/setup-vips.mjs', 'public/**/*',
     ],
     extraFiles: [

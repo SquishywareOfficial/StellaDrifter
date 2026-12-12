@@ -181,7 +181,7 @@ async function loadImage(entry) {
   elapsed = 0;
   images.value = entry.id;
   title.textContent = entry.title;
-  credit.hidden = entry.id !== 'orion';
+  credit.hidden = entry.id !== 'orion' && entry.catalog?.imageId !== 'orion';
   caption.hidden = true;
   document.title = entry.title + ' · Stella Drifter';
   showStatus('Loading ' + entry.title + '…');

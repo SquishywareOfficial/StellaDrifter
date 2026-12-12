@@ -6,16 +6,20 @@ Fullscreen adapts to your display’s resolution and aspect ratio, including wid
 
 Download [Stella Drifter for Windows x64](https://github.com/SquishywareOfficial/StellaDrifter/releases/latest/download/Stella-Drifter-Windows-x64.exe). The portable EXE runs without an installer and includes the TIFF importer. [All releases and checksums](https://github.com/SquishywareOfficial/StellaDrifter/releases)
 
-Double-click **Stella Drifter.exe** in File Explorer. Pick an image in the library window, then choose **Open viewer**. The viewer opens fullscreen. Press **Esc** or choose **Exit viewer** to return to the library. Choose the fullscreen button or press **F11** to toggle between fullscreen and a regular window. Closing the library closes the application.
+Double-click **Stella Drifter.exe** in File Explorer. Pick an image in **Stella Drifter Options**, then choose **Launch Stella Drifter**. The viewer opens fullscreen. Press **Esc** or choose **Exit viewer** to return to the library. Choose the fullscreen button or press **F11** to toggle between fullscreen and a regular window. Closing the library closes the application.
 
 Move the mouse to bring the fullscreen controls and cursor back. The cursor hides after about 3.5 seconds of inactivity. **Space** pauses or resumes playback. Playback also pauses when the viewer is hidden or minimized.
 
 - **Tour** plays the built-in 150-second Orion loop.
 - **Roam** chooses new views and keeps the mosaic’s black border outside the frame. The speed choices are 30 seconds (Normal), 2 minutes (Slow), and 4 minutes (Very slow) per move. The frame-rate menu controls how often the image redraws.
 
-## Import a TIFF
+## Add images
 
-Choose **Import TIFF…**, select a downloaded TIFF, edit the image name if needed, and choose **Process TIFF**. The new image is selected in the library when tile processing finishes. You can cancel an in-progress import from its progress panel. The importer accepts single-image, 8-bit RGB TIFFs and BigTIFFs. [NASA’s Roman first-image gallery](https://science.nasa.gov/mission/roman-space-telescope/first-images/)
+Choose **Download Image** to browse six Roman telescope images. The highest-resolution original NASA offers is preselected, with the resolution and download size shown before you start. The Milky Way Core defaults to NASA’s 50% print TIFF, its largest published download. **Download and Import** prepares the image for playback at the selected resolution and removes the temporary source once processing finishes. Allow space for both the download and its processed tiles while the job runs. [NASA’s Roman first-image gallery](https://science.nasa.gov/mission/roman-space-telescope/first-images/) · [Milky Way Core downloads](https://science.nasa.gov/asset/roman/galactic-center/)
+
+The picker checks the [public download catalog](https://raw.githubusercontent.com/SquishywareOfficial/StellaDrifter/main/StellaDrifterDownloads.json) when it opens and uses the bundled catalog if the update is unavailable.
+
+Choose **Import Tiff** to use your own single-image, 8-bit RGB TIFF or BigTIFF. Edit the image name if needed and choose **Process TIFF**. The finished image is selected automatically, and you’ll see a message when you can remove the original TIFF to free up space. You can cancel a download or import from its progress panel.
 
 A prepared image opens in Roam unless a **tour.json** is present alongside its **manifest.json**. Copy the source folder’s **tour.json** as a template. Each pose contains a normalized horizontal center, vertical center, and crop width. The origin is the top left. The last pose connects back to the first. A library copy of Orion’s tour takes priority over the built-in tour.
 
@@ -49,9 +53,9 @@ Use a unique lowercase ID for each image. The CLI defaults to the source folder�
 
 ## Free up space
 
-After an import finishes and the image plays, you can archive or delete the original TIFF. Keep its per-image tile folder while you want to play that image. Keep a source copy if you want to rebuild its tiles.
+The Options window shows file sizes for **App data used** and **Processed images**. The processed total follows the selected library. When that library is inside app data, its files contribute to both figures.
 
-To remove a prepared image from the viewer, close the app and remove that image’s entire library folder. Back up any custom **tour.json** you want to reuse. If you build from source, you can remove old `dist` builds. The build can recreate `.cache` when needed.
+Choose **Manage Library** to see the size of each processed image. Use **Delete** for one image or **Delete All** for all processed images in the selected library. Review the confirmation dialog before permanently removing images and any custom tours stored with them. **Retry cleanup** appears if temporary files still need to be removed.
 
 Image credit to NASA, STScI, and Caltech/IPAC. [Roman’s Orion Nebula mosaic](https://science.nasa.gov/asset/roman/orion-nebula/)
 

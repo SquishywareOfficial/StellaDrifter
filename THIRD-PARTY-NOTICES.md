@@ -31,6 +31,7 @@ replacing the library.
 
 ## Imported images
 
-The project contains no NASA TIFFs or image tiles. Imported images and the
-tiles made from them remain subject to their sources' terms and credits.
+The Roman download picker includes small previews credited in
+`StellaDrifterDownloads.json`. The previews, imported images, and tiles
+made from them remain subject to their sources' terms and credits.
 [NASA images and media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).

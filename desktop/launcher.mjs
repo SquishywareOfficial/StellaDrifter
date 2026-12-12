@@ -18,12 +18,35 @@ const progressPercent = document.querySelector('#progress-percent');
 const progressBar = document.querySelector('#progress-bar');
 const cancelImport = document.querySelector('#cancel-import');
 const status = document.querySelector('#status');
+const downloadImage = document.querySelector('#download-image');
+const downloadDialog = document.querySelector('#download-dialog');
+const downloadStatus = document.querySelector('#download-status');
+const downloadScenes = document.querySelector('#download-scenes');
+const downloadOptions = document.querySelector('#download-options');
+const downloadSize = document.querySelector('#download-size');
+const downloadCredit = document.querySelector('#download-credit');
+const downloadImport = document.querySelector('#download-import');
+const appDataUsed = document.querySelector('#app-data-used');
+const processedUsed = document.querySelector('#processed-images-used');
+const manageLibrary = document.querySelector('#manage-library');
+const manageDialog = document.querySelector('#manage-dialog');
+const manageDirectory = document.querySelector('#manage-directory');
+const manageStatus = document.querySelector('#manage-status');
+const manageImages = document.querySelector('#manage-images');
+const deleteAll = document.querySelector('#delete-all');
+const closeManage = document.querySelector('#close-manage');
+const pendingCleanup = document.querySelector('#pending-cleanup');
+const pendingSize = document.querySelector('#pending-size');
+const retryCleanup = document.querySelector('#retry-cleanup');
 const format = new Intl.NumberFormat();
 
 let activity;
 let images = [];
 let draft;
 let canceling = false;
+let selectedDownload;
+let storage;
+let storageRequest = 0;
 
 imageSelect.addEventListener('change', updateSelection);
 chooseFolder.addEventListener('click', () => act('dialog', async () => {
@@ -49,22 +72,44 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   if (!draft || activity) return;
   void act('import', async () => {
-    showStatus('');
-    canceling = false;
-    progressBar.removeAttribute('value');
-    progressText.textContent = 'Reading TIFF…';
-    progressPercent.textContent = '';
+    startProgress('Reading TIFF…', 'Cancel import');
     const result = await api.importTiff(imageName.value);
     draft = undefined;
     showCatalog(result, result.id);
-    showStatus('Image ready to open.');
+    showStatus('Image ready to launch. You can delete the original TIFF to free up space.');
   }).then(() => {
     if (!draft) openViewer.focus();
   });
 });
+downloadImage.addEventListener('click', () => act('download-catalog', async () => {
+  downloadScenes.replaceChildren();
+  downloadOptions.hidden = true;
+  selectedDownload = undefined;
+  announce(downloadStatus, 'Loading images…');
+  downloadDialog.showModal();
+  const items = await api.downloadCatalog();
+  renderDownloads(items);
+  announce(downloadStatus, '');
+}, (message) => announce(downloadStatus, message, true)));
+document.querySelector('#close-download').addEventListener('click', () => downloadDialog.close());
+downloadImport.addEventListener('click', () => {
+  const imageId = selectedDownload?.id;
+  const variantId = downloadSize.value;
+  if (!imageId || !variantId || activity) return;
+  downloadDialog.close();
+  void act('download', async () => {
+    startProgress('Starting download…', 'Cancel download');
+    const result = await api.downloadImage(imageId, variantId);
+    showCatalog(result, result.id);
+    const message = result.existing ? 'This resolution is already in your library.' : 'Image downloaded and ready to launch.';
+    showStatus(result.warning ? message + ' ' + result.warning : message, Boolean(result.warning));
+  }).then(() => {
+    if (!openViewer.disabled) openViewer.focus();
+  });
+});
 cancelImport.addEventListener('click', async () => {
   canceling = true;
-  progressText.textContent = 'Canceling import…';
+  progressText.textContent = 'Canceling…';
   updateControls();
   try {
     await api.cancelImport();
@@ -74,22 +119,48 @@ cancelImport.addEventListener('click', async () => {
 });
 openViewer.addEventListener('click', () => act('open', () => api.openViewer(imageSelect.value)));
 api.onProgress((value) => {
-  if (activity !== 'import' || canceling) return;
-  progressText.textContent = value === 100 ? 'Finishing import…' : 'Building image tiles…';
-  progressBar.value = value;
-  progressPercent.textContent = value + '%';
+  if (!processing() || canceling) return;
+  if (value.phase === 'download') {
+    const percent = value.total ? Math.min(100, Math.floor(100 * value.downloaded / value.total)) : undefined;
+    progressText.textContent = 'Downloading image…';
+    progressPercent.textContent = bytes(value.downloaded) + (value.total ? ' of ' + bytes(value.total) : '');
+    if (percent === undefined) progressBar.removeAttribute('value');
+    else progressBar.value = percent;
+  } else {
+    progressText.textContent = value.percent === 100 ? 'Finishing import…' : 'Building image tiles…';
+    progressBar.value = value.percent;
+    progressPercent.textContent = value.percent + '%';
+  }
 });
+manageLibrary.addEventListener('click', () => {
+  manageDirectory.textContent = directory.textContent;
+  announce(manageStatus, storage ? '' : 'Calculating library usage…');
+  renderManagement();
+  manageDialog.showModal();
+  void refreshStorage();
+});
+closeManage.addEventListener('click', () => manageDialog.close());
+manageDialog.addEventListener('cancel', (event) => {
+  if (activity === 'manage') event.preventDefault();
+});
+deleteAll.addEventListener('click', () => removeImages(() => api.deleteAllImages()));
+retryCleanup.addEventListener('click', () => act('manage', async () => {
+  const failures = await api.retryCleanup();
+  announce(manageStatus, failures.length ? failures.join('\n') : 'Temporary files removed.', Boolean(failures.length));
+  await refreshStorage();
+}, (message) => announce(manageStatus, message, true)));
 
 await act('load', async () => showCatalog(await api.catalog()));
 
-async function act(kind, operation) {
+async function act(kind, operation, onError = (message) => showStatus(message, !message.endsWith(' canceled.'))) {
   if (activity) return;
   activity = kind;
   updateControls();
   try {
     await operation();
   } catch (error) {
-    showStatus(error.message, error.message !== 'Import canceled.');
+    onError(error.message);
+    if (kind === 'import' || kind === 'download') void refreshStorage();
   } finally {
     activity = undefined;
     updateControls();
@@ -98,12 +169,17 @@ async function act(kind, operation) {
 
 function showCatalog(data, selected = imageSelect.value) {
   images = data.images;
+  if (storage?.directory !== data.directory) {
+    storage = undefined;
+    appDataUsed.textContent = processedUsed.textContent = 'Calculating…';
+  }
   directory.textContent = data.directory;
   directory.title = data.directory;
   imageSelect.replaceChildren(...images.map((item) => new Option(item.title, item.id)));
   if (images.some((item) => item.id === selected)) imageSelect.value = selected;
   updateSelection();
   updateControls();
+  void refreshStorage();
 }
 
 function updateSelection() {
@@ -111,10 +187,10 @@ function updateSelection() {
   thumbnail.hidden = !image;
   if (image) {
     thumbnail.src = 'orion://viewer' + image.overview;
-    dimensions.textContent = format.format(image.width) + ' × ' + format.format(image.height);
+    dimensions.textContent = resolution(image);
   } else {
     thumbnail.removeAttribute('src');
-    dimensions.textContent = 'Import a TIFF to add your first image.';
+    dimensions.textContent = 'Download an image or import a TIFF to get started.';
   }
 }
 
@@ -123,16 +199,158 @@ function updateControls() {
   selection.hidden = Boolean(draft);
   libraryActions.hidden = Boolean(draft);
   imageSelect.disabled = busy || !images.length;
+  downloadImage.disabled = busy;
   openViewer.disabled = busy || !imageSelect.value;
   pickTiff.disabled = busy;
   chooseFolder.disabled = busy;
+  manageLibrary.disabled = busy;
   form.hidden = !draft || activity === 'import';
-  progress.hidden = activity !== 'import';
+  progress.hidden = !processing();
   cancelImport.disabled = canceling;
+  downloadImport.disabled = busy || !selectedDownload || !downloadSize.value;
+  deleteAll.disabled = busy || !storage?.images.some((image) => image.removable);
+  retryCleanup.disabled = busy;
+  closeManage.disabled = activity === 'manage';
+  for (const button of manageImages.querySelectorAll('button')) {
+    button.disabled = busy || button.dataset.removable !== 'true';
+  }
 }
 
 function showStatus(message, isError = false) {
-  status.hidden = !message;
-  status.textContent = message;
-  status.toggleAttribute('data-error', isError);
+  announce(status, message, isError);
+}
+
+function announce(element, message, isError = false) {
+  element.hidden = !message;
+  element.textContent = message;
+  element.toggleAttribute('data-error', isError);
+}
+
+function processing() {
+  return activity === 'import' || activity === 'download';
+}
+
+function startProgress(message, cancelLabel) {
+  showStatus('');
+  canceling = false;
+  progressBar.removeAttribute('value');
+  progressText.textContent = message;
+  progressPercent.textContent = '';
+  cancelImport.textContent = cancelLabel;
+  updateControls();
+}
+
+function renderDownloads(items) {
+  for (const item of items) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'download-card';
+    button.dataset.id = item.id;
+    const preview = document.createElement('span');
+    preview.className = 'scene-preview';
+    const image = document.createElement('img');
+    image.alt = '';
+    image.src = '/catalog-thumbnail/' + item.id;
+    image.addEventListener('error', () => { image.hidden = true; });
+    preview.append(image);
+    const name = document.createElement('span');
+    name.className = 'scene-name';
+    name.textContent = item.title;
+    button.append(preview, name);
+    button.addEventListener('click', () => selectDownload(item));
+    downloadScenes.append(button);
+  }
+  if (items.length) selectDownload(items[0]);
+}
+
+function selectDownload(item) {
+  selectedDownload = item;
+  for (const button of downloadScenes.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.id === item.id));
+  }
+  downloadSize.replaceChildren(...item.variants.map((variant) => {
+    const name = [variant.label, resolution(variant), variant.format.toUpperCase(), 'about ' + bytes(variant.bytes)]
+      .filter(Boolean).join(' · ');
+    return new Option(name, variant.id);
+  }));
+  downloadSize.selectedIndex = 0;
+  downloadCredit.textContent = item.credit;
+  downloadOptions.hidden = false;
+  updateControls();
+}
+
+async function refreshStorage() {
+  const request = ++storageRequest;
+  try {
+    const result = await api.storage();
+    if (request !== storageRequest) return;
+    storage = result;
+    const prefix = result.incomplete ? 'At least ' : '';
+    appDataUsed.textContent = prefix + bytes(result.appDataBytes);
+    processedUsed.textContent = prefix + bytes(result.processedBytes);
+    if (manageDialog.open) {
+      renderManagement();
+      if (manageStatus.textContent === 'Calculating library usage…') {
+        announce(manageStatus, result.images.length ? '' : 'No processed images in this library.');
+      }
+    }
+  } catch (error) {
+    if (request !== storageRequest) return;
+    storage = undefined;
+    appDataUsed.textContent = processedUsed.textContent = 'Unavailable';
+    if (manageDialog.open) announce(manageStatus, error.message, true);
+    renderManagement();
+  }
+}
+
+function renderManagement() {
+  manageImages.replaceChildren();
+  for (const image of storage?.images ?? []) {
+    const row = document.createElement('li');
+    const details = document.createElement('div');
+    const name = document.createElement('strong');
+    name.textContent = image.title;
+    const size = document.createElement('small');
+    size.textContent = resolution(image) + ' · ' + bytes(image.bytes);
+    details.append(name, size);
+    if (!image.removable) {
+      const reason = document.createElement('small');
+      reason.textContent = image.reason;
+      details.append(reason);
+    }
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Delete';
+    button.setAttribute('aria-label', 'Delete ' + image.title);
+    button.dataset.removable = String(image.removable);
+    button.addEventListener('click', () => removeImages(() => api.deleteImage(image.id)));
+    row.append(details, button);
+    manageImages.append(row);
+  }
+  pendingCleanup.hidden = !storage?.pendingCount;
+  if (storage?.pendingCount) pendingSize.textContent = bytes(storage.pendingBytes) + ' awaiting cleanup';
+  updateControls();
+}
+
+function removeImages(operation) {
+  return act('manage', async () => {
+    const result = await operation();
+    if (!result) return;
+    storage = undefined;
+    renderManagement();
+    showCatalog(result);
+    const summary = result.removed + (result.removed === 1 ? ' image removed.' : ' images removed.');
+    const extra = result.skipped ? [result.skipped + ' unverified folders were kept.'] : [];
+    announce(manageStatus, [summary, ...result.failures, ...extra].join('\n'), Boolean(result.failures.length));
+  }, (message) => announce(manageStatus, message, true));
+}
+
+function resolution({ width, height }) {
+  return format.format(width) + ' × ' + format.format(height);
+}
+
+function bytes(value) {
+  if (value < 1024) return value + ' B';
+  const exponent = Math.min(4, Math.floor(Math.log(value) / Math.log(1024)));
+  return (value / 1024 ** exponent).toFixed(1) + ' ' + ['B', 'KiB', 'MiB', 'GiB', 'TiB'][exponent];
 }

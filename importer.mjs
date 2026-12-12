@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { promisify } from 'node:util';
@@ -10,7 +10,7 @@ const execFileAsync = promisify(execFile);
 export const imageIdPattern = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const tileSize = 512;
 
-export async function importImage({ source, id, title, library, vips, onProgress, signal }) {
+export async function importImage({ source, id, title, library, vips, onProgress, signal, format = 'tiff', expectedSize, catalog }) {
   signal?.throwIfAborted();
   if (!imageIdPattern.test(id ?? '')) {
     throw new Error('Supply an --id of up to 64 lowercase letters, digits, or hyphens.');
@@ -19,7 +19,8 @@ export async function importImage({ source, id, title, library, vips, onProgress
   source = resolve(source);
   library = resolve(library);
   const sourceInfo = await stat(source);
-  if (!sourceInfo.isFile()) throw new Error('Select a TIFF file.');
+  if (!sourceInfo.isFile()) throw new Error('Select an image file.');
+  const jpeg = format === 'jpeg';
   const destination = join(library, id);
   if (await stat(destination).catch(ignoreMissing)) {
     throw new Error('Image "' + id + '" already exists. Choose another --id.');
@@ -31,15 +32,21 @@ export async function importImage({ source, id, title, library, vips, onProgress
   const fields = Object.fromEntries(
     Array.from(header.stdout.matchAll(/^([\w-]+): (.+)$/gm), ([, key, value]) => [key, value.trim()]),
   );
-  if (!fields['vips-loader']?.startsWith('tiffload') || fields.bands !== '3' ||
+  if (!fields['vips-loader']?.startsWith(jpeg ? 'jpegload' : 'tiffload') || fields.bands !== '3' ||
       fields.format !== 'uchar' || Number(fields['n-pages'] ?? 1) !== 1) {
-    throw new Error('Choose a single-image, display-ready, 8-bit RGB TIFF or BigTIFF.');
+    throw new Error(jpeg ? 'The download must be an 8-bit RGB JPEG.' :
+      'Choose a single-image, display-ready, 8-bit RGB TIFF or BigTIFF.');
+  }
+  if (expectedSize && (Number(fields.width) !== expectedSize.width || Number(fields.height) !== expectedSize.height)) {
+    throw new Error('The downloaded image does not match the selected resolution.');
   }
 
   await mkdir(library, { recursive: true });
-  const staging = join(library, '.partial-' + id + '-' + randomUUID());
+  const libraryRoot = await realpath(library);
+  const staging = join(libraryRoot, '.partial-' + id + '-' + randomUUID());
   await mkdir(staging);
   let published = false;
+  let failure;
   try {
     await convert(vips, sourceArg, join(staging, 'image'), onProgress, signal);
     const dzi = await readFile(join(staging, 'image.dzi'), 'utf8');
@@ -52,20 +59,29 @@ export async function importImage({ source, id, title, library, vips, onProgress
     await stat(join(staging, 'image_files', String(lastLevel), lastTile));
     await stat(join(staging, 'image_files', String(overviewLevel), '0_0.png'));
     const manifest = { id, title: title?.trim() || basename(source), width, height, overviewLevel };
+    if (catalog) manifest.catalog = catalog;
     await writeFile(join(staging, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     const currentSource = await stat(source);
     if (sourceInfo.size !== currentSource.size || sourceInfo.mtimeMs !== currentSource.mtimeMs) {
-      throw new Error('The source TIFF changed during conversion. Import it again when the file is stable.');
+      throw new Error('The source image changed during conversion. Import it again when the file is stable.');
     }
     signal?.throwIfAborted();
     await rename(staging, destination);
     published = true;
     return { ...manifest, directory: destination };
+  } catch (error) {
+    failure = signal?.aborted ? signal.reason : error;
+    throw failure;
   } finally {
-    if (!published && dirname(staging) === library) {
-      await rm(staging, { recursive: true, force: true }).catch((error) => {
-        console.error('Could not remove incomplete import "' + staging + '": ' + error.message);
-      });
+    if (!published) {
+      try {
+        if (await realpath(staging) !== staging) throw new Error('The temporary folder moved.');
+        await rm(staging, { recursive: true, force: true, maxRetries: 2 });
+      } catch (error) {
+        const message = 'Could not remove unfinished tiles in ' + staging + '. ' + error.message;
+        if (!failure) throw new Error(message);
+        failure.message += ' ' + message;
+      }
     }
   }
 }

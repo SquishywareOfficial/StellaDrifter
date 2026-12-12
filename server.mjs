@@ -90,7 +90,8 @@ async function serve(request, response, { appRoot, library, libraryKey, host, os
   const tour = path.match(/^\/api\/tour\/([a-z0-9][a-z0-9-]{0,63})$/);
   if (tour) {
     let file = join(library, tour[1], 'tour.json');
-    if (tour[1] === 'orion' && !await stat(file).catch(ignoreMissing)) {
+    if (!await stat(file).catch(ignoreMissing) && (tour[1] === 'orion' ||
+        (await readLibraryImage(library, tour[1]))?.catalog?.imageId === 'orion')) {
       file = join(appRoot, 'tour.json');
     }
     return streamFile(request, response, file);
@@ -107,27 +108,33 @@ export async function listLibrary(library) {
   const entries = await readdir(library, { withFileTypes: true }).catch(ignoreMissing) ?? [];
   const images = await Promise.all(entries
     .filter((entry) => entry.isDirectory() && imageIdPattern.test(entry.name))
-    .map(async (entry) => {
-      try {
-        const json = JSON.parse(await readFile(join(library, entry.name, 'manifest.json'), 'utf8'));
-        if (json.id !== entry.name || typeof json.title !== 'string' ||
-            !Number.isSafeInteger(json.width) || json.width < 1 ||
-            !Number.isSafeInteger(json.height) || json.height < 1 ||
-            !Number.isInteger(json.overviewLevel) || json.overviewLevel < 0 || json.overviewLevel > 9) {
-          return null;
-        }
-        const base = '/assets/' + json.id + '/';
-        return {
-          id: json.id, title: json.title, width: json.width, height: json.height,
-          dzi: base + 'image.dzi',
-          overview: base + 'image_files/' + json.overviewLevel + '/0_0.png',
-        };
-      } catch (error) {
-        if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
-        return null;
-      }
-    }));
+    .map((entry) => readLibraryImage(library, entry.name)));
   return images.filter(Boolean).sort((a, b) => a.title.localeCompare(b.title));
+}
+
+async function readLibraryImage(library, id) {
+  try {
+    const json = JSON.parse(await readFile(join(library, id, 'manifest.json'), 'utf8'));
+    if (!json || json.id !== id || typeof json.title !== 'string' ||
+        !Number.isSafeInteger(json.width) || json.width < 1 ||
+        !Number.isSafeInteger(json.height) || json.height < 1 ||
+        !Number.isInteger(json.overviewLevel) || json.overviewLevel < 0 || json.overviewLevel > 9) {
+      return null;
+    }
+    const base = '/assets/' + id + '/';
+    const image = {
+      id, title: json.title, width: json.width, height: json.height,
+      dzi: base + 'image.dzi',
+      overview: base + 'image_files/' + json.overviewLevel + '/0_0.png',
+    };
+    if (imageIdPattern.test(json.catalog?.imageId ?? '') && imageIdPattern.test(json.catalog?.variantId ?? '')) {
+      image.catalog = { imageId: json.catalog.imageId, variantId: json.catalog.variantId };
+    }
+    return image;
+  } catch (error) {
+    if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;
+    return null;
+  }
 }
 
 function sendJson(request, response, data) {

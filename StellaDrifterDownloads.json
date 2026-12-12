@@ -1,0 +1,337 @@
+{
+  "version": 1,
+  "images": [
+    {
+      "id": "carina",
+      "title": "Carina Nebula Complex",
+      "source": "https://science.nasa.gov/asset/roman/carina-nebula-complex/",
+      "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Alyssa Pagan (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg?w=380&h=230&fit=clip",
+      "variants": [
+        {
+          "id": "tiff-45680x28406",
+          "format": "tiff",
+          "width": 45680,
+          "height": 28406,
+          "bytes": 2229178204,
+          "label": "Full-resolution original",
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/Full-Res-For-Print.tif"
+        },
+        {
+          "id": "jpeg-45680x28406",
+          "format": "jpeg",
+          "width": 45680,
+          "height": 28406,
+          "bytes": 1297644257,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/100.jpg"
+        },
+        {
+          "id": "jpeg-22840x14203",
+          "format": "jpeg",
+          "width": 22840,
+          "height": 14203,
+          "bytes": 372024279,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/50-Res.jpg"
+        },
+        {
+          "id": "jpeg-11420x7102",
+          "format": "jpeg",
+          "width": 11420,
+          "height": 7102,
+          "bytes": 108150129,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/25-Res.jpg"
+        },
+        {
+          "id": "jpeg-6000x3731",
+          "format": "jpeg",
+          "width": 6000,
+          "height": 3731,
+          "bytes": 32705085,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg"
+        },
+        {
+          "id": "jpeg-2000x1244",
+          "format": "jpeg",
+          "width": 2000,
+          "height": 1244,
+          "bytes": 3565158,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M9127D0NP9VQR3GVYXKY7AYM.jpg/jcr:content/renditions/2000x1244.jpg"
+        }
+      ]
+    },
+    {
+      "id": "abell-3128",
+      "title": "Abell 3128 Galaxy Cluster",
+      "source": "https://science.nasa.gov/asset/roman/abell-3128/",
+      "credit": "NASA, Caltech/IPAC, STScI; Image Processing: Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Joseph DePasquale (STScI), Dario Fadda (STScI), Vihang Mehta (Caltech/IPAC), Maxime Rizzo (NASA-GSFC)",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg?w=380&h=230&fit=clip",
+      "variants": [
+        {
+          "id": "tiff-31000x21000",
+          "format": "tiff",
+          "width": 31000,
+          "height": 21000,
+          "bytes": 1953025229,
+          "label": "Full-resolution original",
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/Full-Res-For-Print.tif"
+        },
+        {
+          "id": "jpeg-31000x21000",
+          "format": "jpeg",
+          "width": 31000,
+          "height": 21000,
+          "bytes": 645335613,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/100.jpg"
+        },
+        {
+          "id": "jpeg-15000x10161",
+          "format": "jpeg",
+          "width": 15000,
+          "height": 10161,
+          "bytes": 145290691,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/50-Res.jpg"
+        },
+        {
+          "id": "jpeg-7750x5250",
+          "format": "jpeg",
+          "width": 7750,
+          "height": 5250,
+          "bytes": 39950746,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg"
+        },
+        {
+          "id": "jpeg-2000x1355",
+          "format": "jpeg",
+          "width": 2000,
+          "height": 1355,
+          "bytes": 2747269,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/2000x1355.jpg"
+        }
+      ]
+    },
+    {
+      "id": "fornax-a",
+      "title": "Fornax A",
+      "source": "https://science.nasa.gov/asset/roman/fornax-a/",
+      "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg?w=380&h=230&fit=clip",
+      "variants": [
+        {
+          "id": "tiff-30237x19976",
+          "format": "tiff",
+          "width": 30237,
+          "height": 19976,
+          "bytes": 1134076887,
+          "label": "Full-resolution original",
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg/jcr:content/renditions/Full-Res-For-Print.tif"
+        },
+        {
+          "id": "jpeg-30237x19976",
+          "format": "jpeg",
+          "width": 30237,
+          "height": 19976,
+          "bytes": 603151401,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg/jcr:content/renditions/100.jpg"
+        },
+        {
+          "id": "jpeg-15119x9988",
+          "format": "jpeg",
+          "width": 15119,
+          "height": 9988,
+          "bytes": 144850289,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg/jcr:content/renditions/50-Res.jpg"
+        },
+        {
+          "id": "jpeg-7559x4994",
+          "format": "jpeg",
+          "width": 7559,
+          "height": 4994,
+          "bytes": 37843108,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg"
+        },
+        {
+          "id": "jpeg-2000x1321",
+          "format": "jpeg",
+          "width": 2000,
+          "height": 1321,
+          "bytes": 2684355,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M90ZZTSTZEH4SZN6SVCJZVN4.jpg/jcr:content/renditions/2000x1321.jpg"
+        }
+      ]
+    },
+    {
+      "id": "orion",
+      "title": "Orion Nebula",
+      "source": "https://science.nasa.gov/asset/roman/orion-nebula/",
+      "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Alyssa Pagan (STScI), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg?w=380&h=230&fit=clip",
+      "variants": [
+        {
+          "id": "tiff-55320x57844",
+          "format": "tiff",
+          "width": 55320,
+          "height": 57844,
+          "bytes": 5021127148,
+          "label": "Full-resolution original",
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/Full-Res-For-Print.tif"
+        },
+        {
+          "id": "jpeg-55320x57844",
+          "format": "jpeg",
+          "width": 55320,
+          "height": 57844,
+          "bytes": 197174231,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/100.jpeg"
+        },
+        {
+          "id": "jpeg-27660x28922",
+          "format": "jpeg",
+          "width": 27660,
+          "height": 28922,
+          "bytes": 654217052,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/50-Res.jpg"
+        },
+        {
+          "id": "jpeg-13830x14461",
+          "format": "jpeg",
+          "width": 13830,
+          "height": 14461,
+          "bytes": 143612969,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/25-Res.jpg"
+        },
+        {
+          "id": "jpeg-6695x7000",
+          "format": "jpeg",
+          "width": 6695,
+          "height": 7000,
+          "bytes": 34970010,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg"
+        },
+        {
+          "id": "jpeg-1913x2000",
+          "format": "jpeg",
+          "width": 1913,
+          "height": 2000,
+          "bytes": 3554673,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912197P56F57W76FA1F75HH.jpg/jcr:content/renditions/1913x2000.jpg"
+        }
+      ]
+    },
+    {
+      "id": "large-magellanic-cloud",
+      "title": "Large Magellanic Cloud Core",
+      "source": "https://science.nasa.gov/asset/roman/large-magellanic-cloud/",
+      "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC), Rachel Akeson (Caltech/IPAC), Andrea Bellini (STScI)",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M8PRXMW5SSM5SQ6GC1D3JHFC.jpg?w=380&h=230&fit=clip",
+      "variants": [
+        {
+          "id": "tiff-52205x31171",
+          "format": "tiff",
+          "width": 52205,
+          "height": 31171,
+          "bytes": 2835506790,
+          "label": "Full-resolution original",
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg/jcr:content/renditions/Full-Res-For-Print.tif"
+        },
+        {
+          "id": "jpeg-52205x31171",
+          "format": "jpeg",
+          "width": 52205,
+          "height": 31171,
+          "bytes": 1925793710,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg/jcr:content/renditions/100.jpg"
+        },
+        {
+          "id": "jpeg-26103x15586",
+          "format": "jpeg",
+          "width": 26103,
+          "height": 15586,
+          "bytes": 643091661,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg/jcr:content/renditions/50-Res.jpg"
+        },
+        {
+          "id": "jpeg-13051x7793",
+          "format": "jpeg",
+          "width": 13051,
+          "height": 7793,
+          "bytes": 163724657,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg/jcr:content/renditions/25-Res.jpg"
+        },
+        {
+          "id": "jpeg-6000x3583",
+          "format": "jpeg",
+          "width": 6000,
+          "height": 3583,
+          "bytes": 33722204,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg"
+        },
+        {
+          "id": "jpeg-2000x1194",
+          "format": "jpeg",
+          "width": 2000,
+          "height": 1194,
+          "bytes": 3628073,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M912A0QA0JKBN3A99GAVHWZQ.jpg/jcr:content/renditions/2000x1194.jpg"
+        }
+      ]
+    },
+    {
+      "id": "milky-way-core",
+      "title": "Milky Way Core",
+      "source": "https://science.nasa.gov/asset/roman/galactic-center/",
+      "credit": "NASA, STScI, Caltech/IPAC; Image Processing: Alyssa Pagan (STScI), Joseph DePasquale (STScI), Robert Hurt (Caltech/IPAC), Dario Fadda (STScI), Maxime Rizzo (NASA-GSFC)",
+      "thumbnail": "https://assets.science.nasa.gov/dynamicimage/assets/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg?w=380&h=230&fit=clip",
+      "variants": [
+        {
+          "id": "tiff-48751x53910",
+          "format": "tiff",
+          "width": 48751,
+          "height": 53910,
+          "bytes": 6431891784,
+          "label": "50% print TIFF",
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg/jcr:content/renditions/50-Full-Res-For-Print.tif"
+        },
+        {
+          "id": "jpeg-48751x53910",
+          "format": "jpeg",
+          "width": 48751,
+          "height": 53910,
+          "bytes": 937122857,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg/jcr:content/renditions/50-Res.jpeg"
+        },
+        {
+          "id": "jpeg-24376x26955",
+          "format": "jpeg",
+          "width": 24376,
+          "height": 26955,
+          "bytes": 1254558269,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg/jcr:content/renditions/25-Res.jpeg"
+        },
+        {
+          "id": "jpeg-12188x13478",
+          "format": "jpeg",
+          "width": 12188,
+          "height": 13478,
+          "bytes": 304653271,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg/jcr:content/renditions/12.5-Res.jpg"
+        },
+        {
+          "id": "jpeg-3617x4000",
+          "format": "jpeg",
+          "width": 3617,
+          "height": 4000,
+          "bytes": 26403144,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg"
+        },
+        {
+          "id": "jpeg-1809x2000",
+          "format": "jpeg",
+          "width": 1809,
+          "height": 2000,
+          "bytes": 6008340,
+          "url": "https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M91239P2E7R443PXVB8R7Y3H.jpg/jcr:content/renditions/1809x2000.jpg"
+        }
+      ]
+    }
+  ]
+}

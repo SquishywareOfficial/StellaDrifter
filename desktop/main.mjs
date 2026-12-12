@@ -6,6 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { ignoreMissing, importImage } from '../importer.mjs';
 import { defaultVips } from '../libvips.mjs';
 import { listLibrary, startServer } from '../server.mjs';
+import { downloadVariant, fetchThumbnail, loadCatalog, parseCatalog } from './download-catalog.mjs';
+import {
+  bytesLabel, createLibraryStage, inspectLibrary, libraryUsage, removeLibraryStage,
+  removeProcessedImages, retryLibraryCleanup,
+} from './library-storage.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const desktopDirectory = join(root, 'desktop');
@@ -28,6 +33,7 @@ let library;
 let vips;
 let pickedFile;
 let currentImport;
+let libraryChanging = false;
 let closePromptOpen = false;
 let quitting = false;
 
@@ -76,6 +82,8 @@ async function initialize() {
   }
   server = await startServer({ appRoot: root, library: () => library, port: 0, quiet: true });
   const localServer = 'http://127.0.0.1:' + server.address().port;
+  const bundled = parseCatalog(JSON.parse(await readFile(join(root, 'StellaDrifterDownloads.json'), 'utf8')));
+  let downloads = bundled;
 
   const launcherFiles = new Map([
     ['/', ['launcher.html', 'text/html; charset=utf-8']],
@@ -93,6 +101,10 @@ async function initialize() {
       headers.set('Cache-Control', 'no-store');
       return new Response(response.body, { status: response.status, headers });
     }
+    if (url.hostname === 'library' && url.pathname.startsWith('/catalog-thumbnail/')) {
+      const id = url.pathname.slice('/catalog-thumbnail/'.length);
+      return catalogThumbnail(bundled, downloads.find((image) => image.id === id), request.method);
+    }
     const file = url.hostname === 'library' && launcherFiles.get(url.pathname);
     if (!file) return new Response(null, { status: 404 });
     const [name, mime] = file;
@@ -108,11 +120,20 @@ async function initialize() {
 
   secureHandlers('library', () => libraryWindow, {
     catalog,
+    'download-catalog': async () => {
+      downloads = await loadCatalog(bundled);
+      return downloads;
+    },
+    'download-image': (id, variantId) => startDownload(downloads, id, variantId),
+    storage: () => libraryUsage(profile, library),
+    'delete-image': (id) => changeLibrary(() => deleteImages(id, false)),
+    'delete-all-images': () => changeLibrary(() => deleteImages(null, true)),
+    'retry-cleanup': () => changeLibrary(() => retryLibraryCleanup(library)),
     'pick-tiff': pickTiff,
-    'choose-folder': chooseFolder,
+    'choose-folder': () => changeLibrary(chooseFolder),
     'import-tiff': startImport,
     'cancel-import': () => {
-      currentImport?.controller.abort(new Error('Import canceled.'));
+      if (currentImport) currentImport.controller.abort(new Error(currentImport.cancelMessage));
     },
     'open-viewer': openViewer,
   });
@@ -123,13 +144,28 @@ async function initialize() {
   });
 
   const window = createWindow('library', {
-    width: 610, height: 460, minWidth: 500, minHeight: 390, title: productName,
+    width: 690, height: 550, minWidth: 520, minHeight: 420, title: 'Stella Drifter Options',
   });
   libraryWindow = window;
   window.on('close', guardCloseDuringImport);
   window.on('closed', () => { libraryWindow = undefined; });
   await window.loadURL(libraryOrigin);
   window.show();
+}
+
+async function catalogThumbnail(bundled, image, method) {
+  if (!image) return new Response(null, { status: 404 });
+  try {
+    const original = bundled.find((entry) => entry.id === image.id && entry.thumbnail === image.thumbnail);
+    const localImage = original && await readFile(join(desktopDirectory, 'catalog-thumbnails', original.id + '.jpg'))
+      .catch(ignoreMissing);
+    const { bytes, type } = localImage ? { bytes: localImage, type: 'image/jpeg' } : await fetchThumbnail(image.thumbnail);
+    return new Response(method === 'HEAD' ? null : bytes, {
+      headers: { 'Content-Type': type, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=300' },
+    });
+  } catch {
+    return new Response(null, { status: 404 });
+  }
 }
 
 async function startingLibrary(config) {
@@ -200,7 +236,7 @@ async function catalog() {
 }
 
 async function pickTiff() {
-  if (currentImport) return null;
+  checkLibraryIdle();
   const result = await dialog.showOpenDialog(libraryWindow, {
     title: 'Choose a TIFF to import',
     properties: ['openFile', 'dontAddToRecent'],
@@ -212,7 +248,6 @@ async function pickTiff() {
 }
 
 async function chooseFolder() {
-  if (currentImport) throw new Error('Wait for the current import to finish.');
   const result = await dialog.showOpenDialog(libraryWindow, {
     defaultPath: library,
     title: 'Choose a folder containing prepared images',
@@ -227,38 +262,131 @@ async function chooseFolder() {
 }
 
 async function startImport(name) {
-  if (currentImport) throw new Error('An import is already running.');
+  checkLibraryIdle();
   if (!pickedFile) throw new Error('Choose a TIFF to import.');
   const title = typeof name === 'string' ? name.trim() : '';
   if (!title || title.length > 96) throw new Error('Enter an image name up to 96 characters.');
-  const controller = new AbortController();
   const source = pickedFile;
-  const destination = library;
-  const job = { controller };
-  currentImport = job;
-  job.done = convertFile();
-  try {
-    return await job.done;
-  } finally {
-    currentImport = undefined;
-  }
-
-  async function convertFile() {
+  return runImport('Import canceled.', async ({ destination, signal, progress }) => {
     const id = await availableId(title, destination);
     const imported = await importImage({
-      source, id, title, library: destination, vips, signal: controller.signal,
-      onProgress(value) {
-        if (libraryWindow && !libraryWindow.isDestroyed()) {
-          libraryWindow.webContents.send('library:progress', value);
-        }
-      },
-    }).catch((error) => {
-      if (controller.signal.aborted) controller.signal.throwIfAborted();
-      throw error;
+      source, id, title, library: destination, vips, signal,
+      onProgress: (percent) => progress({ phase: 'tiles', percent }),
     });
     pickedFile = undefined;
     return { id: imported.id, ...await catalog() };
+  });
+}
+
+async function startDownload(downloads, id, variantId) {
+  const image = downloads.find((entry) => entry.id === id);
+  const variant = image?.variants.find((entry) => entry.id === variantId);
+  if (!variant) throw new Error('Choose an image and a download size.');
+  return runImport('Download canceled.', async ({ destination, signal, progress }) => {
+    const existing = (await listLibrary(destination)).find((entry) =>
+      entry.catalog?.imageId === id && entry.catalog?.variantId === variantId &&
+      entry.width === variant.width && entry.height === variant.height);
+    if (existing && (await stat(join(destination, existing.dzi.slice('/assets/'.length))).catch(ignoreMissing))?.isFile() &&
+        (await stat(join(destination, existing.overview.slice('/assets/'.length))).catch(ignoreMissing))?.isFile()) {
+      return { id: existing.id, existing: true, ...await catalog() };
+    }
+    signal.throwIfAborted();
+    const stage = await createLibraryStage(destination);
+    let imported;
+    let failure;
+    let warning;
+    try {
+      const source = join(stage.payload, variant.format === 'tiff' ? 'source.tif' : 'source.jpg');
+      await downloadVariant(variant, source, { signal, onProgress: progress });
+      const title = image.title + ' · ' + variant.width + ' × ' + variant.height + ' ' + variant.format.toUpperCase();
+      imported = await importImage({
+        source, id: await availableId(image.id, destination), title, library: destination, vips, signal,
+        format: variant.format, expectedSize: variant, catalog: { imageId: id, variantId },
+        onProgress: (percent) => progress({ phase: 'tiles', percent }),
+      });
+    } catch (error) {
+      failure = signal.aborted ? signal.reason : error;
+    } finally {
+      try {
+        await removeLibraryStage(stage);
+      } catch (error) {
+        warning = 'The temporary download could not be removed. Use Retry cleanup in Manage Library. ' + error.message;
+      }
+    }
+    if (failure) {
+      if (warning) failure.message += ' ' + warning;
+      throw failure;
+    }
+    return { id: imported.id, warning, ...await catalog() };
+  });
+}
+
+async function runImport(cancelMessage, operation) {
+  checkLibraryIdle();
+  const controller = new AbortController();
+  const job = { controller, cancelMessage };
+  currentImport = job;
+  const destination = library;
+  job.done = operation({
+    destination, signal: controller.signal,
+    progress(value) {
+      if (libraryWindow && !libraryWindow.isDestroyed()) {
+        libraryWindow.webContents.send('library:progress', value);
+      }
+    },
+  });
+  try {
+    return await job.done;
+  } catch (error) {
+    if (error.code === 'ENOSPC' || /no space left|not enough (disk )?space|disk (is )?full/i.test(error.message)) {
+      throw new Error('The library drive ran out of space. Free up space or choose a library folder on another drive. ' +
+        error.message);
+    }
+    throw error;
+  } finally {
+    currentImport = undefined;
   }
+}
+
+function checkLibraryIdle() {
+  if (currentImport || libraryChanging) throw new Error('Wait for the current library operation to finish.');
+}
+
+async function changeLibrary(operation) {
+  checkLibraryIdle();
+  libraryChanging = true;
+  try {
+    return await operation();
+  } finally {
+    libraryChanging = false;
+  }
+}
+
+async function deleteImages(id, all) {
+  const directory = library;
+  const selected = (await inspectLibrary(directory)).filter((image) => all || image.id === id);
+  if (!selected.length) throw new Error('Choose a processed image in the current library.');
+  const images = selected.filter((image) => image.removable);
+  if (!images.length || (!all && !selected[0].removable)) {
+    throw new Error(selected[0].reason || 'There are no verified processed images to delete.');
+  }
+  const bytes = bytesLabel(images.reduce((total, image) => total + image.bytes, 0));
+  const tours = images.filter((image) => image.hasTour).length;
+  const count = images.length + (images.length === 1 ? ' processed image' : ' processed images');
+  const skipped = selected.length - images.length;
+  const { response } = await dialog.showMessageBox(libraryWindow, {
+    type: 'warning',
+    title: all ? 'Permanently delete all processed images?' : 'Delete processed image?',
+    message: all ? 'Permanently delete ' + count + '?' : 'Delete “' + images[0].title + '”?',
+    detail: directory + '\n\n' + count + ' using ' + bytes + ' will be permanently deleted.' +
+      (tours ? ' This includes ' + tours + (tours === 1 ? ' custom tour.' : ' custom tours.') : '') +
+      (skipped ? '\n\n' + skipped + ' folders could not be verified and will be kept.' : ''),
+    buttons: ['Cancel', all ? 'Permanently delete all' : 'Delete image'],
+    defaultId: 0, cancelId: 0,
+  });
+  if (response !== 1) return null;
+  const result = await removeProcessedImages(directory, images);
+  return { ...result, skipped, ...await catalog() };
 }
 
 async function availableId(title, directory) {
@@ -272,24 +400,29 @@ async function availableId(title, directory) {
 }
 
 function guardCloseDuringImport(event) {
+  if (libraryChanging) {
+    event.preventDefault();
+    return;
+  }
   const job = currentImport;
   if (!job) return;
   event.preventDefault();
   if (closePromptOpen) return;
   closePromptOpen = true;
   dialog.showMessageBox(libraryWindow, {
-    type: 'question', title: 'TIFF import in progress',
-    message: 'An image is being processed.',
-    buttons: ['Keep importing', 'Cancel import and close'], defaultId: 0, cancelId: 0,
+    type: 'question', title: 'Image operation in progress',
+    message: 'An image is being downloaded or processed.',
+    buttons: ['Keep working', 'Cancel and close'], defaultId: 0, cancelId: 0,
   }).then(async ({ response }) => {
     if (response !== 1) return;
-    job.controller.abort(new Error('Import canceled.'));
+    job.controller.abort(new Error(job.cancelMessage));
     await job.done.catch(() => {});
     if (libraryWindow && !libraryWindow.isDestroyed()) libraryWindow.close();
   }).catch(console.error).finally(() => { closePromptOpen = false; });
 }
 
 async function openViewer(id) {
+  checkLibraryIdle();
   if (viewerWindow) {
     viewerWindow.focus();
     return;

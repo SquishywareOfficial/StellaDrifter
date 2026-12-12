@@ -13,12 +13,14 @@ coverage/
 *.7z
 
 # Local settings, source images, and prepared libraries
+/TODO.md
 viewer.config.json
 desktop-settings.json
 library/
 work/
 outputs/
 .partial-*/
+.stella-work-*/
 image_files/
 *.dzi
 *.tif
