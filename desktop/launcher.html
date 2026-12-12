@@ -64,7 +64,10 @@
         <div><dt>App data used</dt><dd id="app-data-used">Calculating…</dd></div>
         <div><dt>Processed images</dt><dd id="processed-images-used">Calculating…</dd></div>
       </dl>
-      <button type="button" id="manage-library">Manage Library</button>
+      <div class="button-group">
+        <button type="button" id="manage-library">Manage Library</button>
+        <button type="button" id="about">About</button>
+      </div>
     </div>
   </main>
   <dialog id="download-dialog" aria-labelledby="download-title">
@@ -97,6 +100,23 @@
     <div class="actions">
       <button type="button" id="delete-all" class="danger" disabled>Delete All</button>
       <button type="button" id="close-manage">Close</button>
+    </div>
+  </dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <h2 id="about-title">About Stella Drifter</h2>
+    <div class="dialog-content">
+      <p>by <a id="website-link">Squishyware</a></p>
+      <p id="about-version" hidden></p>
+      <p>Slow pan-and-zoom tours of high-resolution space images.</p>
+      <p><a id="project-link" hidden>Stella Drifter on GitHub</a></p>
+      <p id="update-status" role="status" hidden></p>
+    </div>
+    <div class="actions">
+      <div class="button-group">
+        <button type="button" id="check-for-updates">Check for Updates</button>
+        <button type="button" id="open-release" class="primary" hidden>Open Release</button>
+      </div>
+      <button type="button" id="close-about" autofocus>Close</button>
     </div>
   </dialog>
 </body>

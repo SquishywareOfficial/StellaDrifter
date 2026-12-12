@@ -38,6 +38,13 @@ const closeManage = document.querySelector('#close-manage');
 const pendingCleanup = document.querySelector('#pending-cleanup');
 const pendingSize = document.querySelector('#pending-size');
 const retryCleanup = document.querySelector('#retry-cleanup');
+const aboutDialog = document.querySelector('#about-dialog');
+const aboutVersion = document.querySelector('#about-version');
+const websiteLink = document.querySelector('#website-link');
+const projectLink = document.querySelector('#project-link');
+const checkUpdates = document.querySelector('#check-for-updates');
+const updateStatus = document.querySelector('#update-status');
+const openRelease = document.querySelector('#open-release');
 const format = new Intl.NumberFormat();
 
 let activity;
@@ -150,6 +157,43 @@ retryCleanup.addEventListener('click', () => act('manage', async () => {
   await refreshStorage();
 }, (message) => announce(manageStatus, message, true)));
 
+document.querySelector('#about').addEventListener('click', async () => {
+  aboutDialog.showModal();
+  try {
+    const info = await api.about();
+    announce(aboutVersion, 'Version ' + info.version);
+    websiteLink.href = info.website;
+    projectLink.href = info.repository;
+    projectLink.hidden = false;
+  } catch (error) {
+    announce(aboutVersion, error.message, true);
+  }
+});
+document.querySelector('#close-about').addEventListener('click', () => aboutDialog.close());
+websiteLink.addEventListener('click', (event) => {
+  event.preventDefault();
+  void api.openWebsite().catch(showUpdateError);
+});
+projectLink.addEventListener('click', (event) => {
+  event.preventDefault();
+  void api.openRepository().catch(showUpdateError);
+});
+checkUpdates.addEventListener('click', async () => {
+  checkUpdates.disabled = true;
+  openRelease.hidden = true;
+  announce(updateStatus, 'Checking for updates…');
+  try {
+    const latest = await api.checkForUpdates();
+    announce(updateStatus, latest ? 'Version ' + latest + ' is available.' : 'You’re up to date.');
+    openRelease.hidden = !latest;
+  } catch (error) {
+    showUpdateError(error);
+  } finally {
+    checkUpdates.disabled = false;
+  }
+});
+openRelease.addEventListener('click', () => api.openRelease().catch(showUpdateError));
+
 await act('load', async () => showCatalog(await api.catalog()));
 
 async function act(kind, operation, onError = (message) => showStatus(message, !message.endsWith(' canceled.'))) {
@@ -218,6 +262,10 @@ function updateControls() {
 
 function showStatus(message, isError = false) {
   announce(status, message, isError);
+}
+
+function showUpdateError(error) {
+  announce(updateStatus, error.message, true);
 }
 
 function announce(element, message, isError = false) {

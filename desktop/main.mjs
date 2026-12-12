@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, shell } from 'electron';
 import { existsSync, mkdirSync } from 'node:fs';
 import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
@@ -11,10 +11,12 @@ import {
   bytesLabel, createLibraryStage, inspectLibrary, libraryUsage, removeLibraryStage,
   removeProcessedImages, retryLibraryCleanup,
 } from './library-storage.mjs';
+import { checkForUpdate, latestReleaseUrl, repositoryUrl } from './update-check.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const desktopDirectory = join(root, 'desktop');
 const productName = 'Stella Drifter';
+const websiteUrl = 'https://squishyware.net/';
 const localAppData = process.env.LOCALAPPDATA || app.getPath('appData');
 const defaultProfile = join(localAppData, productName);
 const previousProfile = join(localAppData, 'Orion Viewer');
@@ -119,6 +121,11 @@ async function initialize() {
   });
 
   secureHandlers('library', () => libraryWindow, {
+    about: () => ({ version: app.getVersion(), website: websiteUrl, repository: repositoryUrl }),
+    'open-website': () => shell.openExternal(websiteUrl),
+    'open-repository': () => shell.openExternal(repositoryUrl),
+    'check-for-updates': () => checkForUpdate(app.getVersion()),
+    'open-release': () => shell.openExternal(latestReleaseUrl),
     catalog,
     'download-catalog': async () => {
       downloads = await loadCatalog(bundled);

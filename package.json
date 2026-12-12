@@ -1,6 +1,6 @@
 {
   "name": "stella-drifter",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "productName": "Stella Drifter",
   "description": "Stella Drifter - high-resolution space image viewer",
   "main": "desktop/main.mjs",

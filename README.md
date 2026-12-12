@@ -8,6 +8,8 @@ Download [Stella Drifter for Windows x64](https://github.com/SquishywareOfficial
 
 Double-click **Stella Drifter.exe** in File Explorer. Pick an image in **Stella Drifter Options**, then choose **Launch Stella Drifter**. The viewer opens fullscreen. Press **Esc** or choose **Exit viewer** to return to the library. Choose the fullscreen button or press **F11** to toggle between fullscreen and a regular window. Closing the library closes the application.
 
+Choose **About** in Options to see the app version and links to Squishyware’s website and the Stella Drifter GitHub repository. **Check for Updates** checks GitHub for a newer release. If one is available, **Open Release** opens the release page in your browser.
+
 Move the mouse to bring the fullscreen controls and cursor back. The cursor hides after about 3.5 seconds of inactivity. **Space** pauses or resumes playback. Playback also pauses when the viewer is hidden or minimized.
 
 - **Tour** plays the built-in 150-second Orion loop.

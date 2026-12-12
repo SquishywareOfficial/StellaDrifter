@@ -7,6 +7,11 @@ async function invoke(operation, ...args) {
 }
 
 contextBridge.exposeInMainWorld('orionLibrary', {
+  about: () => invoke('about'),
+  openWebsite: () => invoke('open-website'),
+  openRepository: () => invoke('open-repository'),
+  checkForUpdates: () => invoke('check-for-updates'),
+  openRelease: () => invoke('open-release'),
   catalog: () => invoke('catalog'),
   downloadCatalog: () => invoke('download-catalog'),
   downloadImage: (id, variantId) => invoke('download-image', id, variantId),
