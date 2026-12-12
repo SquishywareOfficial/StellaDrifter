@@ -2,6 +2,8 @@
 
 Slow pan-and-zoom tours of high-resolution space images.
 
+Fullscreen adapts to your display’s resolution and aspect ratio, including widescreen, ultrawide, and portrait displays. The viewer crops the image to fill the screen while preserving its proportions.
+
 Download [Stella Drifter for Windows x64](https://github.com/SquishywareOfficial/StellaDrifter/releases/latest/download/Stella-Drifter-Windows-x64.exe). The portable EXE runs without an installer and includes the TIFF importer. [All releases and checksums](https://github.com/SquishywareOfficial/StellaDrifter/releases)
 
 Double-click **Stella Drifter.exe** in File Explorer. Pick an image in the library window, then choose **Open viewer**. The viewer opens fullscreen. Press **Esc** or choose **Exit viewer** to return to the library. Choose the fullscreen button or press **F11** to toggle between fullscreen and a regular window. Closing the library closes the application.

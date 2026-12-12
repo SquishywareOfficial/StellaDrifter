@@ -97,6 +97,8 @@ jobs:
             cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
           Download **Stella-Drifter-Windows-x64.exe** and run it on a Windows x64 PC. The app runs without an installer and includes the TIFF importer.
 
+          Fullscreen adapts to your display’s resolution and aspect ratio, including widescreen, ultrawide, and portrait displays. The viewer crops the image to fill the screen while preserving its proportions.
+
           The EXE is unsigned. Import a TIFF from the library window to get started.
 
           **Stella-Drifter-Third-Party-Source.tar.gz** includes the bundled components' notices, matching library source archives, and build recipes. **SHA256SUMS.txt** contains the checksums for both downloads.
