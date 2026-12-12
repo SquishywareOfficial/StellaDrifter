@@ -1,0 +1,26 @@
+Stella Drifter
+Copyright (c) 2026 Stella Drifter contributors
+
+The original Stella Drifter application code, build scripts, documentation,
+and artwork are licensed under the Do What The Fuck You Want To Public
+License, Version 2 (WTFPL), as published by Sam Hocevar.
+
+The complete, unmodified license text is in COPYING.WTFPL.
+
+NO WARRANTY
+
+This program comes without any warranty, to the extent permitted by
+applicable law. It is provided "AS IS", without express or implied warranties,
+including merchantability, fitness for a particular purpose, or
+noninfringement. To the extent permitted by applicable law, the authors and
+contributors are not liable for claims, damages, or other liability arising
+from the software or its use.
+
+THIRD-PARTY COMPONENTS
+
+Electron and its dependencies, OpenSeadragon, and the libvips Windows
+distribution retain their own license terms. Images and tiles produced from
+them remain subject to the terms of their respective sources.
+
+See THIRD-PARTY-NOTICES.md for bundled components, license file locations,
+and upstream source references.

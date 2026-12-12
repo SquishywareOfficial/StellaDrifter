@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d15">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/viewer.css">
+  <title>Stella Drifter</title>
+  <script defer src="/openseadragon.js"></script>
+  <script type="module" src="/viewer.mjs"></script>
+</head>
+<body>
+  <main id="player" aria-label="Tiled image viewer">
+    <div id="image" aria-label="Animated telescope image"></div>
+    <header class="interface" id="caption" hidden>
+      <p id="credit">Nancy Grace Roman Space Telescope</p>
+      <h1 id="title">Orion Nebula</h1>
+    </header>
+    <div class="interface" id="controls" aria-label="Playback controls">
+      <button class="play" id="play" type="button" aria-label="Pause" title="Pause (Space)" disabled>
+        <span class="play-symbol" aria-hidden="true"></span>
+      </button>
+      <div class="modes" role="group" aria-label="Motion">
+        <button id="tour" type="button" aria-pressed="true" disabled>Tour</button>
+        <button id="roam" type="button" aria-pressed="false" disabled>Roam</button>
+      </div>
+      <div id="roam-speed-control" hidden>
+        <select id="roam-speed" aria-label="Roam speed" title="Roam speed">
+          <option value="1">Normal speed</option>
+          <option value="0.25">Slow speed</option>
+          <option value="0.125">Very slow</option>
+        </select>
+      </div>
+      <div class="image-select">
+        <select id="images" aria-label="Image" disabled></select>
+      </div>
+      <div class="fps-select">
+        <select id="fps" aria-label="Frame rate">
+          <option value="50">50 fps</option>
+          <option value="25">25 fps</option>
+        </select>
+      </div>
+      <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen (F)">
+        <span class="fullscreen-symbol" aria-hidden="true"></span>
+      </button>
+      <button id="exit-viewer" type="button" title="Exit viewer (Esc)" hidden>Exit viewer</button>
+    </div>
+    <div id="status" role="status">Opening image library…</div>
+  </main>
+</body>
+</html>

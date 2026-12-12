@@ -1,0 +1,30 @@
+# Third-party notices
+
+The Stella Drifter [project license](LICENSE) covers the original project
+files. Third-party components retain their own copyright and license terms.
+The source repository downloads dependencies during setup and builds.
+
+## Portable Windows build
+
+Paths are relative to the unpacked application.
+
+| Component | Notices in the build | Upstream |
+| --- | --- | --- |
+| Electron 45.7.0 and its bundled dependencies | `LICENSE.electron.txt` contains Electron's MIT license. `LICENSES.chromium.html` includes the terms for Chromium and other components, including FFmpeg. | [Electron source](https://github.com/electron/electron/tree/v45.7.0), [pinned dependency revisions](https://github.com/electron/electron/blob/v45.7.0/DEPS) |
+| OpenSeadragon 6.1.1 | `LICENSE.OpenSeadragon.txt` contains the BSD 3-Clause license and copyright notices. | [OpenSeadragon source](https://github.com/openseadragon/openseadragon/tree/v6.1.1) |
+| libvips 8.19.0 and dependencies from the Windows x64 web build | `resources/vips/LICENSE`, `resources/vips/README.md`, and `resources/vips/versions.json` are from the upstream Windows archive. libvips is licensed LGPL-2.1-or-later. The Windows build includes libraries under several terms, including LGPLv3, as listed in its build documentation. | [libvips source](https://github.com/libvips/libvips/tree/v8.19.0), [Windows build recipes and dependency licenses](https://github.com/libvips/build-win64-mxe/tree/v8.19.0), [Windows release](https://github.com/libvips/build-win64-mxe/releases/tag/v8.19.0) |
+
+The portable executable is wrapped using NSIS from the electron-builder
+toolchain. The wrapper and its plug-ins retain their upstream terms.
+[electron-builder source](https://github.com/electron-userland/electron-builder/tree/electron-builder%4026.18.0)
+and [NSIS licensing](https://nsis.sourceforge.io/License).
+
+When distributing a portable binary, retain the license notices and meet the
+applicable corresponding-source requirements for its bundled libraries. The
+links above identify the upstream versions and build recipes.
+
+## Imported images
+
+The project contains no NASA TIFFs or image tiles. Imported images and the
+tiles made from them remain subject to their sources' terms and credits.
+[NASA images and media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).

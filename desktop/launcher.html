@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c121c">
+  <title>Stella Drifter</title>
+  <link rel="stylesheet" href="/launcher.css">
+  <script type="module" src="/launcher.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>Image library</h1>
+    <section class="selection" id="selection" aria-label="Choose an image">
+      <div class="preview" id="preview">
+        <img id="thumbnail" alt="" hidden>
+      </div>
+      <div class="image-info">
+        <label for="image">Image</label>
+        <select id="image" disabled></select>
+        <output id="dimensions"></output>
+      </div>
+    </section>
+
+    <div class="actions" id="library-actions">
+      <button type="button" id="pick-tiff">Import TIFF…</button>
+      <button type="button" id="open-viewer" class="primary" disabled>Open viewer</button>
+    </div>
+
+    <form id="import-form" hidden>
+      <div class="field">
+        <label for="image-name">Image name</label>
+        <output id="file-name"></output>
+        <input id="image-name" name="image-name" autocomplete="off" maxlength="96" required>
+      </div>
+      <div class="actions">
+        <button type="button" id="discard-draft">Cancel</button>
+        <button id="process-tiff" class="primary">Process TIFF</button>
+      </div>
+    </form>
+
+    <section id="import-progress" aria-label="Import progress" hidden>
+      <div class="progress-label">
+        <span id="progress-text">Reading TIFF…</span>
+        <output id="progress-percent"></output>
+      </div>
+      <progress id="progress-bar" aria-label="TIFF import progress" max="100"></progress>
+      <button type="button" id="cancel-import">Cancel import</button>
+    </section>
+
+    <p id="status" role="status" hidden></p>
+    <div class="library-location">
+      <div>
+        <span>Library folder</span>
+        <output id="directory"></output>
+      </div>
+      <button type="button" id="choose-folder">Change…</button>
+    </div>
+  </main>
+</body>
+</html>

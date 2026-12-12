@@ -1,0 +1,36 @@
+# Dependencies, downloaded tools, and generated builds
+node_modules/
+.cache/
+dist/
+build/
+out/
+release/
+coverage/
+*.exe
+*.dll
+*.asar
+*.zip
+*.7z
+
+# Local settings, source images, and prepared libraries
+viewer.config.json
+desktop-settings.json
+library/
+work/
+outputs/
+.partial-*/
+image_files/
+*.dzi
+*.tif
+*.tiff
+*.tf8
+*.btf
+*.bigtiff
+.env
+.env.*
+
+# Logs and OS files
+*.log
+Thumbs.db
+Desktop.ini
+.DS_Store
