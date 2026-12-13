@@ -4,7 +4,7 @@ The Stella Drifter [project license](LICENSE) covers the original project
 files. Third-party components retain their own copyright and license terms.
 The source repository downloads dependencies during setup and builds.
 
-## Portable Windows build
+## Windows builds
 
 Paths are relative to the unpacked application.
 
@@ -14,19 +14,20 @@ Paths are relative to the unpacked application.
 | OpenSeadragon 6.1.1 | `LICENSE.OpenSeadragon.txt` contains the BSD 3-Clause license and copyright notices. | [OpenSeadragon source](https://github.com/openseadragon/openseadragon/tree/v6.1.1) |
 | libvips 8.19.0 and dependencies from the Windows x64 web build | `resources/vips/LICENSE`, `resources/vips/README.md`, and `resources/vips/versions.json` are from the upstream Windows archive. libvips is licensed LGPL-2.1-or-later. The Windows build includes libraries under several terms, including LGPLv3, as listed in its build documentation. | [libvips source](https://github.com/libvips/libvips/tree/v8.19.0), [Windows build recipes and dependency licenses](https://github.com/libvips/build-win64-mxe/tree/v8.19.0), [Windows release](https://github.com/libvips/build-win64-mxe/releases/tag/v8.19.0) |
 
-The portable executable is wrapped using NSIS from the electron-builder
-toolchain. The wrapper and its plug-ins retain their upstream terms.
+The installer and portable executable use NSIS from the electron-builder
+toolchain. NSIS and its plug-ins retain their upstream terms.
 [electron-builder source](https://github.com/electron-userland/electron-builder/tree/electron-builder%4026.18.0)
 and [NSIS licensing](https://nsis.sourceforge.io/License).
 
 Each official release provides `Stella-Drifter-Third-Party-Source.tar.gz` next
-to the portable binary. It includes matching library sources, build recipes
+to the installer and portable executable. It includes matching library sources, build recipes
 and patches, and a copy of the packaged notices.
 [GitHub releases](https://github.com/SquishywareOfficial/StellaDrifter/releases).
 
 To use compatible replacement libraries, extract the portable EXE with
 7-Zip. FFmpeg's `ffmpeg.dll` sits beside the unpacked `Stella Drifter.exe`.
-The libvips DLLs are in `resources/vips/bin`. Open the unpacked EXE after
+The libvips DLLs are in `resources/vips/bin`. The installer puts those files in
+the same locations relative to the installed app. Open Stella Drifter after
 replacing the library.
 
 ## Imported images

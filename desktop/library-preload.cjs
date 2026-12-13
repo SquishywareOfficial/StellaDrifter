@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('orionLibrary', {
   openRepository: () => invoke('open-repository'),
   checkForUpdates: () => invoke('check-for-updates'),
   openRelease: () => invoke('open-release'),
+  openWindowsScreenSaver: () => invoke('open-windows-screen-saver'),
   catalog: () => invoke('catalog'),
   downloadCatalog: () => invoke('download-catalog'),
   downloadImage: (id, variantId) => invoke('download-image', id, variantId),

@@ -1,9 +1,11 @@
 import {
-  chooseRoamTarget, clampPose, createCoverage, cropFor, interpolate, makeGeometry, safeStart,
+  chooseRoamStart, chooseRoamTarget, clampPose, createCoverage, cropFor, interpolate, makeGeometry, safeStart,
   seededRandom, tourPose, validTour,
 } from './camera.mjs';
 
 const params = new URLSearchParams(location.search);
+const screensaver = params.get('screensaver') === '1';
+if (screensaver) document.documentElement.classList.add('screensaver');
 const player = document.querySelector('#player');
 const image = document.querySelector('#image');
 const status = document.querySelector('#status');
@@ -26,7 +28,7 @@ let fps = params.get('fps') === '25' ? 25 : 50;
 fpsSelect.value = String(fps);
 const roamSpeedKey = 'orion.roamSpeed';
 try {
-  const saved = localStorage.getItem(roamSpeedKey);
+  const saved = screensaver ? params.get('roamSpeed') : localStorage.getItem(roamSpeedKey);
   if (Array.from(roamSpeedSelect.options).some((option) => option.value === saved)) {
     roamSpeedSelect.value = saved;
   }
@@ -69,6 +71,7 @@ let mode;
 let pose;
 let lastDrawnPose;
 let path;
+let roamStarted = false;
 let ready = false;
 let generation = 0;
 let userPaused = false;
@@ -113,6 +116,7 @@ document.addEventListener('visibilitychange', syncPlayback);
 document.addEventListener('pointermove', wakeInterface, { capture: true, passive: true });
 document.addEventListener('pointerdown', wakeInterface, { capture: true, passive: true });
 document.addEventListener('keydown', (event) => {
+  if (screensaver) return;
   wakeInterface();
   if (desktopWindow && !event.repeat) {
     if (event.key === 'Escape') {
@@ -150,17 +154,17 @@ async function init() {
     const response = await fetch('/api/library');
     if (!response.ok) throw new Error('The image library could not be opened.');
     library = await response.json();
-    if (!library.length) {
-      showStatus('No images yet. Import a TIFF, then reopen the viewer.');
+    const requested = library.find((entry) => entry.id === params.get('image'));
+    if (!library.length || (screensaver && !requested)) {
+      showImageError(screensaver ? 'The selected image is unavailable.' : 'No images yet. Import a TIFF, then reopen the viewer.');
       return;
     }
     for (const entry of library) images.add(new Option(entry.title, entry.id));
     images.disabled = false;
-    const first = library.find((entry) => entry.id === params.get('image')) ||
-      library.find((entry) => entry.id === 'orion') || library[0];
+    const first = requested || library.find((entry) => entry.id === 'orion') || library[0];
     await loadImage(first);
   } catch (error) {
-    showStatus(error.message);
+    showImageError(error.message);
   }
 }
 
@@ -178,6 +182,7 @@ async function loadImage(entry) {
   tour = undefined;
   coverage = undefined;
   path = undefined;
+  roamStarted = false;
   elapsed = 0;
   images.value = entry.id;
   title.textContent = entry.title;
@@ -217,8 +222,7 @@ async function loadImage(entry) {
     // Exposing the initial crop before OSD requests the first visible tiles avoids fetching a whole-image view.
     updateGeometry();
     if (mode === 'roam') {
-      pose = safeStart(geometry, coverage);
-      setPath(pose);
+      startRoam();
     } else {
       pose = tourPose(tour, 0, geometry);
     }
@@ -232,7 +236,7 @@ async function loadImage(entry) {
     wakeInterface();
   } catch (error) {
     if (generation !== activeGeneration) return;
-    showStatus(error.message);
+    showImageError(error.message);
     updateControls();
   } finally {
     if (generation === activeGeneration) images.disabled = false;
@@ -280,13 +284,22 @@ function changeMode(next) {
   elapsed = 0;
   previousTime = undefined;
   if (mode === 'roam') {
-    if (coverage(cropFor(pose, geometry)) < 0.98) pose = safeStart(geometry, coverage);
-    setPath(pose);
+    startRoam();
   } else {
     path = { from: pose, to: tourPose(tour, 0, geometry), start: 0, end: tourEntrySeconds };
   }
   applyPose(pose);
   updateControls();
+}
+
+function startRoam() {
+  if (!roamStarted) {
+    pose = chooseRoamStart(geometry, coverage, random);
+    roamStarted = true;
+  } else if (coverage(cropFor(pose, geometry)) < 0.98) {
+    pose = safeStart(geometry, coverage);
+  }
+  setPath(pose);
 }
 
 function setPath(from) {
@@ -464,4 +477,9 @@ function updateControls() {
 function showStatus(message) {
   status.textContent = message;
   status.hidden = !message;
+}
+
+function showImageError(message) {
+  if (screensaver && desktopWindow) void desktopWindow.exit().catch(() => {});
+  else showStatus(message);
 }

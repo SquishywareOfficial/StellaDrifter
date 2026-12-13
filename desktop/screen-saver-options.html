@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stella Drifter Screen Saver</title>
+  <link rel="stylesheet" href="/launcher.css">
+  <script type="module" src="/screen-saver-options.mjs"></script>
+</head>
+<body>
+  <main>
+    <h1>Screen Saver</h1>
+    <form aria-label="Screen saver preferences">
+      <p id="status" role="status">Loading screen saver settings…</p>
+      <div id="choices" class="settings-fields" hidden>
+        <div class="field">
+          <label for="image">Image</label>
+          <select id="image" required></select>
+        </div>
+        <div class="field">
+          <label for="motion">Motion</label>
+          <select id="motion" required>
+            <option value="very-slow">Very slow Roam</option>
+            <option value="slow">Slow Roam</option>
+            <option value="roam">Normal Roam</option>
+            <option value="tour">Tour</option>
+          </select>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="cancel">Cancel</button>
+        <button type="submit" id="save" class="primary" disabled>Save</button>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import {
-  chooseRoamTarget, clampPose, createCoverage, cropFor, isCoveredPath, makeGeometry,
-  seededRandom, tourPose, validTour,
+  chooseRoamStart, chooseRoamTarget, clampPose, createCoverage, cropFor, isCoveredPath,
+  makeGeometry, seededRandom, tourPose, validTour,
 } from '../public/camera.mjs';
 
 const geometry = makeGeometry(55320, 57844, 2752, 1152, 1.25);
@@ -25,6 +25,31 @@ test('Orion tour returns to its first pose at 150 seconds', async () => {
   assert.equal(tourPose(tour,60,geometry)[2], geometry.minWidth);
   assert.ok(tourPose(tour,150 - 1e-6,geometry).every((v,i) =>
     Math.abs(v - tourPose(tour,0,geometry)[i]) < 1e-10));
+});
+
+test('Roam starts in different covered regions and repeats a start with the same seed', () => {
+  const side = 100;
+  const rgba = new Uint8ClampedArray(side ** 2 * 4);
+  for (let y = 15; y < 85; y++) {
+    for (let x = 10; x < 90; x++) rgba[(y * side + x) * 4] = 90;
+  }
+  const coverage = createCoverage(side, side, rgba);
+  const start = (seed) => chooseRoamStart(geometry, coverage, seededRandom(seed));
+  const poses = Array.from({ length: 12 }, (_, seed) => start(seed));
+  assert.deepEqual(poses[0], start(0));
+  assert.ok(new Set(poses.map(([x, y]) => [Math.floor(x * 10), Math.floor(y * 10)].join(','))).size >= 6);
+  for (const pose of poses) {
+    assert.deepEqual(pose, clampPose(pose, geometry));
+    assert.ok(coverage(cropFor(pose, geometry)) >= 0.98);
+  }
+});
+
+test('Roam finds a covered fallback when none of its random starts fit', () => {
+  const covered = [0.5, 0.5, 0.42];
+  const crop = cropFor(covered, geometry);
+  const coverage = (candidate) => candidate.x === crop.x && candidate.y === crop.y &&
+    candidate.width === crop.width ? 1 : 0;
+  assert.deepEqual(chooseRoamStart(geometry, coverage, () => 0), covered);
 });
 
 test('roaming rejects an interior blank band even when both endpoint crops are covered', () => {

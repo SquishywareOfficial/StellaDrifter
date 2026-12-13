@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, shell } from 'electron';
+import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
@@ -12,9 +13,13 @@ import {
   removeProcessedImages, retryLibraryCleanup,
 } from './library-storage.mjs';
 import { checkForUpdate, latestReleaseUrl, repositoryUrl } from './update-check.mjs';
+import { saveScreenSaver, screenSaverOptions, screenSaverPlayback } from './screen-saver.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const desktopDirectory = join(root, 'desktop');
+const windowIcon = process.platform === 'win32' ? join(
+  app.isPackaged ? process.resourcesPath : join(root, 'assets', 'icons'), 'StellaDrifter.ico',
+) : undefined;
 const productName = 'Stella Drifter';
 const websiteUrl = 'https://squishyware.net/';
 const localAppData = process.env.LOCALAPPDATA || app.getPath('appData');
@@ -25,11 +30,18 @@ const usePreviousProfile = !existsSync(join(defaultProfile, 'desktop-settings.js
   (existsSync(join(previousProfile, 'desktop-settings.json')) || existsSync(join(previousProfile, 'library')));
 const profile = resolve(app.commandLine.getSwitchValue('user-data-dir') ||
   (usePreviousProfile ? previousProfile : defaultProfile));
+const saverMode = app.commandLine.hasSwitch('screensaver');
+const runtimeProfile = saverMode ? join(profile, 'screensaver-runtime') : profile;
+const saverExecutable = app.isPackaged && !process.env.PORTABLE_EXECUTABLE_DIR
+  ? join(dirname(process.execPath), 'Stella Drifter.scr') : undefined;
 const settingsPath = join(profile, 'desktop-settings.json');
 const libraryOrigin = 'orion://library/';
 const viewerOrigin = 'orion://viewer/';
+const saverOptionsOrigin = 'orion://screen-saver/';
+const configureSaver = app.commandLine.hasSwitch('configure-screensaver');
 let libraryWindow;
 let viewerWindow;
+let saverOptionsWindow;
 let server;
 let library;
 let vips;
@@ -41,8 +53,8 @@ let quitting = false;
 
 app.setName(productName);
 app.setAppUserModelId('org.stelladrifter.desktop');
-mkdirSync(profile, { recursive: true });
-app.setPath('userData', profile);
+mkdirSync(runtimeProfile, { recursive: true });
+app.setPath('userData', runtimeProfile);
 protocol.registerSchemesAsPrivileged([
   { scheme: 'orion', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
 ]);
@@ -50,11 +62,15 @@ protocol.registerSchemesAsPrivileged([
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
-    const window = viewerWindow || libraryWindow;
-    if (window?.isMinimized()) window.restore();
-    window?.show();
-    window?.focus();
+  const initialized = app.whenReady().then(initialize);
+  app.on('second-instance', (_event, args) => {
+    void initialized.then(() => {
+      if (quitting) return;
+      if (!saverMode && args.includes('--configure-screensaver')) return showScreenSaverOptions();
+      const window = viewerWindow || libraryWindow;
+      if (window) focusWindow(window);
+      else if (!saverMode) return showLibrary();
+    }).catch(showStartupError);
   });
   app.on('before-quit', () => { quitting = true; });
   app.on('window-all-closed', () => {
@@ -62,10 +78,13 @@ if (!app.requestSingleInstanceLock()) {
     server?.closeAllConnections();
     app.quit();
   });
-  app.whenReady().then(initialize).catch((error) => {
-    dialog.showErrorBox(productName + ' could not start', error.message);
-    app.quit();
-  });
+  void initialized.catch(showStartupError);
+}
+
+function showStartupError(error) {
+  if (quitting) return;
+  if (!saverMode) dialog.showErrorBox(productName + ' could not start', error.message);
+  app.quit();
 }
 
 async function initialize() {
@@ -75,7 +94,12 @@ async function initialize() {
     library = settings.library;
   } else {
     library = await startingLibrary(config);
-    await saveLibrary(library);
+    if (!saverMode) await saveLibrary(library);
+  }
+  const playback = saverMode ? await screenSaverPlayback(root, profile, library) : null;
+  if (saverMode && !playback) {
+    app.quit();
+    return;
   }
   if (app.isPackaged) {
     vips = join(process.resourcesPath, 'vips', 'bin', 'vips.exe');
@@ -84,14 +108,21 @@ async function initialize() {
   }
   server = await startServer({ appRoot: root, library: () => library, port: 0, quiet: true });
   const localServer = 'http://127.0.0.1:' + server.address().port;
-  const bundled = parseCatalog(JSON.parse(await readFile(join(root, 'StellaDrifterDownloads.json'), 'utf8')));
+  const bundled = saverMode ? [] : parseCatalog(JSON.parse(await readFile(join(root, 'StellaDrifterDownloads.json'), 'utf8')));
   let downloads = bundled;
 
-  const launcherFiles = new Map([
-    ['/', ['launcher.html', 'text/html; charset=utf-8']],
-    ['/launcher.css', ['launcher.css', 'text/css; charset=utf-8']],
-    ['/launcher.mjs', ['launcher.mjs', 'text/javascript; charset=utf-8']],
-  ]);
+  const windowFiles = {
+    library: new Map([
+      ['/', ['launcher.html', 'text/html; charset=utf-8']],
+      ['/launcher.css', ['launcher.css', 'text/css; charset=utf-8']],
+      ['/launcher.mjs', ['launcher.mjs', 'text/javascript; charset=utf-8']],
+    ]),
+    'screen-saver': new Map([
+      ['/', ['screen-saver-options.html', 'text/html; charset=utf-8']],
+      ['/launcher.css', ['launcher.css', 'text/css; charset=utf-8']],
+      ['/screen-saver-options.mjs', ['screen-saver-options.mjs', 'text/javascript; charset=utf-8']],
+    ]),
+  };
   protocol.handle('orion', async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });
     const url = new URL(request.url);
@@ -103,11 +134,12 @@ async function initialize() {
       headers.set('Cache-Control', 'no-store');
       return new Response(response.body, { status: response.status, headers });
     }
+    if (saverMode) return new Response(null, { status: 404 });
     if (url.hostname === 'library' && url.pathname.startsWith('/catalog-thumbnail/')) {
       const id = url.pathname.slice('/catalog-thumbnail/'.length);
       return catalogThumbnail(bundled, downloads.find((image) => image.id === id), request.method);
     }
-    const file = url.hostname === 'library' && launcherFiles.get(url.pathname);
+    const file = Object.hasOwn(windowFiles, url.hostname) && windowFiles[url.hostname].get(url.pathname);
     if (!file) return new Response(null, { status: 404 });
     const [name, mime] = file;
     const body = request.method === 'HEAD' ? null : await readFile(join(desktopDirectory, name));
@@ -126,7 +158,11 @@ async function initialize() {
     'open-repository': () => shell.openExternal(repositoryUrl),
     'check-for-updates': () => checkForUpdate(app.getVersion()),
     'open-release': () => shell.openExternal(latestReleaseUrl),
-    catalog,
+    'open-windows-screen-saver': openWindowsScreenSaver,
+    catalog: async () => ({
+      ...await catalog(),
+      screenSaverInstalled: Boolean(saverExecutable && existsSync(saverExecutable)),
+    }),
     'download-catalog': async () => {
       downloads = await loadCatalog(bundled);
       return downloads;
@@ -144,12 +180,27 @@ async function initialize() {
     },
     'open-viewer': openViewer,
   });
+  secureHandlers('screen-saver', () => saverOptionsWindow, {
+    options: async () => {
+      const directory = library;
+      return { ...await screenSaverOptions(root, profile, directory), directory };
+    },
+    save: (directory, imageId, motion) => {
+      if (directory !== library) throw new Error('The library folder changed. Reopen the settings to choose an image.');
+      return saveScreenSaver(root, profile, library, imageId, motion);
+    },
+  });
   secureHandlers('viewer', () => viewerWindow, {
     fullscreen: () => viewerWindow.isFullScreen(),
-    'toggle-fullscreen': toggleFullscreen,
+    'toggle-fullscreen': () => saverMode ? true : toggleFullscreen(),
     exit: () => { viewerWindow.close(); },
   });
+  if (saverMode) return showScreenSaver(playback);
+  if (configureSaver) return showScreenSaverOptions();
+  return showLibrary();
+}
 
+async function showLibrary() {
   const window = createWindow('library', {
     width: 690, height: 550, minWidth: 520, minHeight: 420, title: 'Stella Drifter Options',
   });
@@ -157,7 +208,78 @@ async function initialize() {
   window.on('close', guardCloseDuringImport);
   window.on('closed', () => { libraryWindow = undefined; });
   await window.loadURL(libraryOrigin);
+  if (!window.isDestroyed()) window.show();
+}
+
+function focusWindow(window) {
+  if (window.isMinimized()) window.restore();
   window.show();
+  window.focus();
+}
+
+async function showScreenSaverOptions() {
+  if (saverOptionsWindow) {
+    focusWindow(saverOptionsWindow);
+    return;
+  }
+  const window = createWindow('screen-saver', {
+    width: 480, height: 350, minWidth: 410, minHeight: 330, title: 'Stella Drifter Screen Saver',
+  });
+  saverOptionsWindow = window;
+  window.on('closed', () => { saverOptionsWindow = undefined; });
+  await window.loadURL(saverOptionsOrigin);
+  if (!window.isDestroyed()) focusWindow(window);
+}
+
+async function openWindowsScreenSaver() {
+  if (!saverExecutable || !existsSync(saverExecutable)) throw new Error('Install Stella Drifter to set up the Windows screen saver.');
+  checkLibraryIdle();
+  if (!(await listLibrary(library)).length) {
+    throw new Error('Download or import an image before setting up the screen saver.');
+  }
+  return new Promise((resolveSetup, reject) => {
+    execFile(saverExecutable, ['/register'], { timeout: 10000 }, (error) => {
+      if (error) reject(new Error('Windows could not register Stella Drifter as a screen saver.'));
+      else resolveSetup();
+    });
+  });
+}
+
+async function showScreenSaver(playback) {
+  const primary = screen.getPrimaryDisplay();
+  const covers = [];
+  const window = createWindow('viewer', {
+    ...primary.bounds, frame: false, fullscreen: true, skipTaskbar: true, backgroundColor: '#000000', title: productName,
+  });
+  viewerWindow = window;
+  window.on('closed', () => {
+    for (const cover of covers) if (!cover.isDestroyed()) cover.close();
+    app.quit();
+  });
+  window.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown') {
+      event.preventDefault();
+      window.close();
+    }
+  });
+
+  const url = new URL(viewerOrigin);
+  url.search = new URLSearchParams(playback).toString();
+  await window.loadURL(url.href);
+  if (window.isDestroyed()) return;
+
+  for (const display of screen.getAllDisplays()) {
+    if (display.id === primary.id) continue;
+    const cover = new BrowserWindow({
+      ...display.bounds, frame: false, focusable: false, skipTaskbar: true, backgroundColor: '#000000',
+      webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+    });
+    cover.setMenu(null);
+    cover.setFullScreen(true);
+    covers.push(cover);
+  }
+  window.show();
+  window.focus();
 }
 
 async function catalogThumbnail(bundled, image, method) {
@@ -208,7 +330,7 @@ async function saveLibrary(path) {
 
 function createWindow(name, options) {
   const window = new BrowserWindow({
-    ...options, show: false, backgroundColor: '#0a0e17', autoHideMenuBar: true,
+    ...options, icon: windowIcon, show: false, backgroundColor: '#0a0e17', autoHideMenuBar: true,
     webPreferences: {
       preload: join(desktopDirectory, name + '-preload.cjs'),
       contextIsolation: true, sandbox: true, nodeIntegration: false,

@@ -8,6 +8,7 @@ release/
 coverage/
 *.exe
 *.dll
+*.scr
 *.asar
 *.zip
 *.7z

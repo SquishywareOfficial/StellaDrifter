@@ -38,6 +38,7 @@ const closeManage = document.querySelector('#close-manage');
 const pendingCleanup = document.querySelector('#pending-cleanup');
 const pendingSize = document.querySelector('#pending-size');
 const retryCleanup = document.querySelector('#retry-cleanup');
+const screenSaverButton = document.querySelector('#screen-saver');
 const aboutDialog = document.querySelector('#about-dialog');
 const aboutVersion = document.querySelector('#about-version');
 const websiteLink = document.querySelector('#website-link');
@@ -157,6 +158,8 @@ retryCleanup.addEventListener('click', () => act('manage', async () => {
   await refreshStorage();
 }, (message) => announce(manageStatus, message, true)));
 
+screenSaverButton.addEventListener('click', () => act('screen-saver', () => api.openWindowsScreenSaver()));
+
 document.querySelector('#about').addEventListener('click', async () => {
   aboutDialog.showModal();
   try {
@@ -194,7 +197,11 @@ checkUpdates.addEventListener('click', async () => {
 });
 openRelease.addEventListener('click', () => api.openRelease().catch(showUpdateError));
 
-await act('load', async () => showCatalog(await api.catalog()));
+await act('load', async () => {
+  const data = await api.catalog();
+  screenSaverButton.hidden = !data.screenSaverInstalled;
+  showCatalog(data);
+});
 
 async function act(kind, operation, onError = (message) => showStatus(message, !message.endsWith(' canceled.'))) {
   if (activity) return;
@@ -248,6 +255,7 @@ function updateControls() {
   pickTiff.disabled = busy;
   chooseFolder.disabled = busy;
   manageLibrary.disabled = busy;
+  screenSaverButton.disabled = busy;
   form.hidden = !draft || activity === 'import';
   progress.hidden = !processing();
   cancelImport.disabled = canceling;

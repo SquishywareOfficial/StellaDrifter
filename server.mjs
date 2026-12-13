@@ -89,12 +89,9 @@ async function serve(request, response, { appRoot, library, libraryKey, host, os
 
   const tour = path.match(/^\/api\/tour\/([a-z0-9][a-z0-9-]{0,63})$/);
   if (tour) {
-    let file = join(library, tour[1], 'tour.json');
-    if (!await stat(file).catch(ignoreMissing) && (tour[1] === 'orion' ||
-        (await readLibraryImage(library, tour[1]))?.catalog?.imageId === 'orion')) {
-      file = join(appRoot, 'tour.json');
-    }
-    return streamFile(request, response, file);
+    const file = await imageTourPath(appRoot, library, tour[1]);
+    if (file) return streamFile(request, response, file);
+    return response.writeHead(404).end();
   }
 
   const asset = path.match(/^\/assets\/([a-z0-9][a-z0-9-]{0,63})\/(image\.dzi|image_files\/\d{1,3}\/\d{1,7}_\d{1,7}\.png)$/);
@@ -110,6 +107,16 @@ export async function listLibrary(library) {
     .filter((entry) => entry.isDirectory() && imageIdPattern.test(entry.name))
     .map((entry) => readLibraryImage(library, entry.name)));
   return images.filter(Boolean).sort((a, b) => a.title.localeCompare(b.title));
+}
+
+export async function imageTourPath(appRoot, library, id) {
+  const file = join(library, id, 'tour.json');
+  if ((await stat(file).catch(ignoreMissing))?.isFile()) return file;
+  if (id === 'orion' || (await readLibraryImage(library, id))?.catalog?.imageId === 'orion') {
+    const bundled = join(appRoot, 'tour.json');
+    if ((await stat(bundled).catch(ignoreMissing))?.isFile()) return bundled;
+  }
+  return null;
 }
 
 async function readLibraryImage(library, id) {

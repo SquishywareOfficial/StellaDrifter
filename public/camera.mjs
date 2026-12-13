@@ -1,5 +1,6 @@
 const requiredCoverage = 0.98;
 const pathSamples = 16;
+const roamAttempts = 32;
 
 export function makeGeometry(imageWidth, imageHeight, viewWidth, viewHeight, pixelRatio) {
   const aspect = viewWidth / viewHeight;
@@ -135,9 +136,21 @@ export function safeStart(geometry, coverage) {
   return best;
 }
 
+export function chooseRoamStart(geometry, coverage, random) {
+  const widest = clamp(0.42, geometry.minWidth, geometry.maxWidth);
+  const narrowest = clamp(0.12, geometry.minWidth, widest);
+  for (let attempt = 0; attempt < roamAttempts; attempt++) {
+    const width = narrowest * Math.pow(widest / narrowest, random());
+    const height = Math.min(1, width * geometry.heightPerWidth);
+    const pose = [width / 2 + random() * (1 - width), height / 2 + random() * (1 - height), width];
+    if (coverage(cropFor(pose, geometry)) >= requiredCoverage) return pose;
+  }
+  return chooseRoamTarget(safeStart(geometry, coverage), geometry, coverage, random);
+}
+
 export function chooseRoamTarget(from, geometry, coverage, random) {
   if (coverage(cropFor(from, geometry)) < requiredCoverage) return from;
-  for (let attempt = 0; attempt < 32; attempt++) {
+  for (let attempt = 0; attempt < roamAttempts; attempt++) {
     const widthFactor = Math.pow(2, (random() - 0.5) * 1.5);
     const x = from[0] + (random() - 0.5) * from[2];
     const y = from[1] + (random() - 0.5) * from[2] * geometry.heightPerWidth;

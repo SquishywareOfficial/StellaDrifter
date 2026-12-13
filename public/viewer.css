@@ -18,6 +18,8 @@ body { margin: 0; overflow: hidden; }
 #image canvas { display: block; }
 #player[data-pointer-idle], #player[data-pointer-idle] * { cursor: none !important; }
 .interface { z-index: 3; position: fixed; transition: opacity 240ms ease; }
+.screensaver #controls, .screensaver #caption, .screensaver #status { display: none; }
+html.screensaver, .screensaver * { cursor: none !important; }
 #caption {
   top: clamp(24px, 4vw, 72px);
   left: clamp(24px, 4vw, 72px);

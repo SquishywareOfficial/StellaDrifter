@@ -136,6 +136,7 @@ dialog p { margin: 8px 0; color: var(--secondary); font-size: .86rem; overflow-w
 dialog p[data-error] { color: #ffbaae; }
 dialog a { color: var(--accent); }
 dialog .actions { flex-shrink: 0; margin-bottom: 0; }
+.settings-fields { display: grid; gap: 12px; }
 .download-scenes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

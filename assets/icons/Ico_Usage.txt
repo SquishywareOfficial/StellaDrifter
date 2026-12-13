@@ -1,0 +1,16 @@
+Resolution	Typical usage
+16 × 16		Title bar, system tray
+20 × 20		125% DPI scaling
+24 × 24		Small taskbar icons
+30 × 30		DPI scaling
+32 × 32		Standard application icons
+36 × 36		DPI scaling
+40 × 40		High-DPI taskbar
+48 × 48		Windows Explorer
+60 × 60		DPI scaling
+64 × 64		High-DPI displays
+72 × 72		DPI scaling
+80 × 80		DPI scaling
+96 × 96		Large icons
+128 × 128	Extra-large icons
+256 × 256	Maximum standard Windows ICO resolution

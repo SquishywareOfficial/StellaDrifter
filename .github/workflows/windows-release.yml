@@ -19,6 +19,9 @@ jobs:
   build:
     runs-on: windows-2025
     timeout-minutes: 20
+    outputs:
+      portable: ${{ steps.files.outputs.portable }}
+      installer: ${{ steps.files.outputs.installer }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -37,31 +40,50 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
-      - name: Check executable and bundled files
+      - name: Check executables and bundled files
+        id: files
         run: |
           $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
-          $exe = Get-Item -LiteralPath 'dist/Stella Drifter.exe'
-          if ($exe.VersionInfo.ProductName -cne 'Stella Drifter' -or $exe.VersionInfo.ProductVersion -cne $version) {
-            throw 'Unexpected product name or version in the portable executable.'
+          $portable = "Stella-Drifter-Portable-v${version}-Windows-x64.exe"
+          $installer = "Stella-Drifter-Setup-v${version}-Windows-x64.exe"
+          foreach ($name in @($portable, $installer)) {
+            $exe = Get-Item -LiteralPath (Join-Path 'dist' $name) -ErrorAction Stop
+            if ($exe.VersionInfo.ProductName -cne 'Stella Drifter' -or
+                $exe.VersionInfo.ProductVersion -cne $version -or $exe.VersionInfo.FileVersion -cne $version) {
+              throw "Unexpected product name or version in $name."
+            }
           }
+          $saver = Get-Item -LiteralPath 'dist/win-unpacked/Stella Drifter.scr'
+          if ($saver.VersionInfo.ProductName -cne 'Stella Drifter' -or $saver.VersionInfo.ProductVersion -cne $version) {
+            throw 'Unexpected product name or version in the screen saver.'
+          }
+          Get-Item -LiteralPath 'dist/win-unpacked/resources/StellaDrifter.ico' -ErrorAction Stop | Out-Null
           foreach ($notice in @('LICENSE', 'COPYING.WTFPL', 'THIRD-PARTY-NOTICES.md', 'LICENSE.electron.txt',
               'LICENSES.chromium.html', 'LICENSE.OpenSeadragon.txt', 'resources/vips/LICENSE')) {
             Get-Item -LiteralPath (Join-Path 'dist/win-unpacked' $notice) | Out-Null
           }
           & 'dist/win-unpacked/resources/vips/bin/vips.exe' --version
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "portable=$portable" >> $env:GITHUB_OUTPUT
+          "installer=$installer" >> $env:GITHUB_OUTPUT
       - name: Prepare the release downloads
         if: github.ref_type == 'tag'
+        env:
+          STELLA_PORTABLE: ${{ steps.files.outputs.portable }}
+          STELLA_INSTALLER: ${{ steps.files.outputs.installer }}
         run: |
           node scripts/collect-release-sources.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item -LiteralPath 'dist/Stella Drifter.exe' -Destination 'dist/release/Stella-Drifter-Windows-x64.exe'
+          foreach ($name in @($env:STELLA_PORTABLE, $env:STELLA_INSTALLER)) {
+            Copy-Item -LiteralPath (Join-Path 'dist' $name) -Destination 'dist/release/' -ErrorAction Stop
+          }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
         with:
           name: windows-release
           path: |
-            dist/release/Stella-Drifter-Windows-x64.exe
+            dist/release/${{ steps.files.outputs.portable }}
+            dist/release/${{ steps.files.outputs.installer }}
             dist/release/Stella-Drifter-Third-Party-Source.tar.gz
           if-no-files-found: error
           compression-level: 0
@@ -80,34 +102,41 @@ jobs:
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
+          STELLA_PORTABLE: ${{ needs.build.outputs.portable }}
+          STELLA_INSTALLER: ${{ needs.build.outputs.installer }}
         run: |
-          exe=Stella-Drifter-Windows-x64.exe
+          exe=$STELLA_PORTABLE
+          setup=$STELLA_INSTALLER
           source=Stella-Drifter-Third-Party-Source.tar.gz
-          sha256sum "$exe" "$source" > SHA256SUMS.txt
+          sha256sum "$exe" "$setup" "$source" > SHA256SUMS.txt
 
           if draft=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null); then
             if [[ "$draft" == false ]]; then
               assets=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-              for asset in "$exe" "$source" SHA256SUMS.txt; do
+              for asset in "$exe" "$setup" "$source" SHA256SUMS.txt; do
                 grep -Fxq "$asset" <<< "$assets" || { echo "Published release is missing $asset."; exit 1; }
               done
               exit 0
             fi
           else
-            cat > "$RUNNER_TEMP/release-notes.md" <<'EOF'
-          Download **Stella-Drifter-Windows-x64.exe** and run it on a Windows x64 PC. The app runs without an installer and includes the TIFF importer.
-
+            printf 'Download **%s** for the portable app or **%s** to install Stella Drifter and its Windows screen saver. Both include the TIFF importer.\n\n' \
+              "$exe" "$setup" > "$RUNNER_TEMP/release-notes.md"
+            cat >> "$RUNNER_TEMP/release-notes.md" <<'EOF'
           In **Stella Drifter Options**, choose **Download Image** to browse six Roman telescope images with the highest-resolution original preselected. Choose **Import Tiff** to use a TIFF you already have. **Manage Library** shows storage use and lets you remove processed images.
 
           Fullscreen adapts to your display’s resolution and aspect ratio, including widescreen, ultrawide, and portrait displays. The viewer crops the image to fill the screen while preserving its proportions.
 
-          The EXE is unsigned.
+          The portable and installed apps use the same telescope icon. The final setup page offers **Create a desktop shortcut**, unchecked by default.
 
-          **Stella-Drifter-Third-Party-Source.tar.gz** includes the bundled components' notices, matching library source archives, and build recipes. **SHA256SUMS.txt** contains the checksums for both downloads.
+          Roam starts in a random part of the image when you open it in Roam or first switch to Roam. After adding an image, choose **Screen Saver** in the installed app to open Windows Screen Saver Settings. Choose **Settings** in that panel to pick an image and motion, and use the Windows panel to set the idle wait time.
+
+          The Windows executables are unsigned.
+
+          **Stella-Drifter-Third-Party-Source.tar.gz** includes the bundled components' notices, matching library source archives, and build recipes. **SHA256SUMS.txt** contains the checksums for all three downloads.
           EOF
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
               --title "Stella Drifter $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
           fi
 
-          gh release upload "$GITHUB_REF_NAME" "$exe" "$source" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$GITHUB_REF_NAME" "$exe" "$setup" "$source" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --clobber
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false

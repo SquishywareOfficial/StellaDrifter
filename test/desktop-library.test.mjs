@@ -7,6 +7,7 @@ import { downloadVariant, loadCatalog, parseCatalog } from '../desktop/download-
 import {
   createLibraryStage, inspectLibrary, libraryUsage, removeLibraryStage, removeProcessedImages, retryLibraryCleanup,
 } from '../desktop/library-storage.mjs';
+import { saveScreenSaver, screenSaverOptions, screenSaverPlayback } from '../desktop/screen-saver.mjs';
 
 const bundled = parseCatalog(JSON.parse(await readFile(new URL('../StellaDrifterDownloads.json', import.meta.url), 'utf8')));
 
@@ -123,6 +124,35 @@ test('retry cleanup only removes folders created by the app', async (t) => {
   assert.deepEqual(await retryLibraryCleanup(root), []);
   await assert.rejects(lstat(stage.path), { code: 'ENOENT' });
   assert.equal(await readFile(join(unrelated, 'keep.txt'), 'utf8'), 'keep this');
+});
+
+test('the screen saver defaults to slow playback and reads its selection from the active library', async (t) => {
+  const root = await makeFixture(t);
+  const profile = join(root, 'profile');
+  const library = join(root, 'library');
+  await mkdir(profile);
+  await createPrepared(library, 'orion');
+  await createPrepared(library, 'second');
+  await writeFile(join(root, 'tour.json'), '{}');
+  const desktopSettings = JSON.stringify({ library });
+  await writeFile(join(profile, 'desktop-settings.json'), desktopSettings);
+
+  assert.deepEqual(await screenSaverPlayback(root, profile, library), {
+    image: 'orion', fps: '25', mode: 'roam', roamSpeed: '0.125', screensaver: '1',
+  });
+  assert.deepEqual((await screenSaverOptions(root, profile, library)).images.map(image => image.hasTour), [true, false]);
+  await assert.rejects(saveScreenSaver(root, profile, library, 'second', 'tour'), /playback mode/);
+  await saveScreenSaver(root, profile, library, 'second', 'slow');
+  assert.equal(await readFile(join(profile, 'desktop-settings.json'), 'utf8'), desktopSettings);
+  assert.equal((await screenSaverPlayback(root, profile, library)).roamSpeed, '0.25');
+  const settings = JSON.parse(await readFile(join(profile, 'screensaver-settings.json'), 'utf8'));
+  assert.equal(settings.preview, join(library, 'second', 'image_files', '9', '0_0.png'));
+
+  await removeProcessedImages(library, (await inspectLibrary(library)).filter(image => image.id === 'second'));
+  assert.equal(await screenSaverPlayback(root, profile, library), null);
+  assert.equal((await screenSaverOptions(root, profile, library)).imageId, 'orion');
+  await saveScreenSaver(root, profile, library, 'orion', 'tour');
+  assert.equal((await screenSaverPlayback(root, profile, library)).mode, 'tour');
 });
 
 async function makeFixture(t) {
