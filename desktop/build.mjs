@@ -5,12 +5,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { cachedVipsDirectory } from '../libvips.mjs';
+import { pruneWindowsBuilds } from '../scripts/prune-windows-builds.mjs';
 
 const projectDir = fileURLToPath(new URL('../', import.meta.url));
 const require = createRequire(import.meta.url);
 const { Arch, Platform, build } = require('electron-builder');
 const { version: electronVersion } = require('electron/package.json');
 const { version } = require('../package.json');
+const outputDirectory = 'dist';
+const portableArtifact = `Stella-Drifter-Portable-v${version}-Windows-x64.exe`;
+const setupArtifact = `Stella-Drifter-Setup-v${version}-Windows-x64.exe`;
 const nsis = '1.2.1';
 const appIcon = join(projectDir, 'assets', 'icons', 'StellaDrifter.ico');
 const saverDirectory = join(projectDir, '.cache', 'screen-saver');
@@ -44,10 +48,11 @@ await build({
     productName: 'Stella Drifter',
     electronVersion,
     electronDist: dirname(require('electron')),
-    directories: { output: 'dist' },
+    directories: { output: outputDirectory },
     toolsets: { nsis },
     files: [
-      'package.json', 'app.mjs', 'importer.mjs', 'libvips.mjs', 'server.mjs', 'tour.json', 'StellaDrifterDownloads.json',
+      'package.json', 'app.mjs', 'importer.mjs', 'libvips.mjs', 'server.mjs', 'tour-files.mjs', 'tours/*.json',
+      'StellaDrifterDownloads.json',
       'desktop/**/*', '!desktop/build.mjs', '!desktop/setup-vips.mjs', 'public/**/*',
     ],
     extraFiles: [
@@ -65,15 +70,16 @@ await build({
     npmRebuild: false,
     win: { icon: appIcon, signExecutable: false },
     portable: {
-      artifactName: `Stella-Drifter-Portable-v${version}-Windows-x64.exe`, requestExecutionLevel: 'user', useZip: true,
+      artifactName: portableArtifact, requestExecutionLevel: 'user', useZip: true,
     },
     nsis: {
-      artifactName: `Stella-Drifter-Setup-v${version}-Windows-x64.exe`,
+      artifactName: setupArtifact,
       installerIcon: join(setupIcons, 'modern-install.ico'), uninstallerIcon: join(setupIcons, 'modern-uninstall.ico'),
-      oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true,
+      oneClick: false, perMachine: false,
       deleteAppDataOnUninstall: false,
       packElevateHelper: false, differentialPackage: false,
       include: 'windows/installer.nsh',
     },
   },
 });
+await pruneWindowsBuilds(join(projectDir, outputDirectory), [portableArtifact, setupArtifact]);

@@ -11,6 +11,8 @@ Both builds include the TIFF importer. [Latest release](https://github.com/Squis
 - **Portable** runs directly from the downloaded EXE.
 - **Setup** installs Stella Drifter in the Start menu and adds Windows screen saver support. The final setup page offers **Create a desktop shortcut**, unchecked by default.
 
+Run Setup again to update an existing installation. When Setup finds one registered copy, it shows **Update** with the existing folder and keeps its user scope.
+
 ## Play an image
 
 Open Stella Drifter and download or import an image if the library is empty. Pick an image in **Stella Drifter Options**, then choose **Launch Stella Drifter**. The viewer opens fullscreen. Press **Esc** or choose **Exit viewer** to return to the library. Choose the fullscreen button or press **F11** to toggle between fullscreen and a regular window. Closing the library closes the application.
@@ -19,7 +21,7 @@ Choose **About** in Options to see the app version and links to Squishyware’s 
 
 Move the mouse to bring the fullscreen controls and cursor back. The cursor hides after about 3.5 seconds of inactivity. **Space** pauses or resumes playback. Playback also pauses when the viewer is hidden or minimized.
 
-- **Tour** plays the built-in 150-second Orion loop.
+- **Tour** plays the selected image’s saved or bundled tour. Orion includes a built-in 150-second loop.
 - **Roam** starts in a random covered area each time you open an image in Roam or first switch that image to Roam. It picks nearby pan and zoom targets at random and checks the route for blank areas. The speed choices are 30 seconds (Normal), 2 minutes (Slow), and 4 minutes (Very slow) per move. The frame-rate menu controls how often the image redraws.
 
 ## Add images
@@ -30,7 +32,7 @@ The picker checks the [public download catalog](https://raw.githubusercontent.co
 
 Choose **Import Tiff** to use your own single-image, 8-bit RGB TIFF or BigTIFF. Edit the image name if needed and choose **Process TIFF**. The finished image is selected automatically, and you’ll see a message when you can remove the original TIFF to free up space. You can cancel a download or import from its progress panel.
 
-A prepared image opens in Roam unless a **tour.json** is present alongside its **manifest.json**. Copy the source folder’s **tour.json** as a template. Each pose contains a normalized horizontal center, vertical center, and crop width. The origin is the top left. The last pose connects back to the first. A library copy of Orion’s tour takes priority over the built-in tour.
+A prepared image opens in Tour if it has a saved or bundled tour. Other images open in Roam. A saved **tour.json** inside the processed image folder takes priority over a bundled tour.
 
 ## Reuse a prepared library
 
@@ -56,9 +58,22 @@ npm test
 npm run build
 ```
 
-The build downloads and verifies the pinned libvips archive and writes `dist\Stella-Drifter-Portable-v<version>-Windows-x64.exe` and `dist\Stella-Drifter-Setup-v<version>-Windows-x64.exe`. It compiles the screen saver companion with the Windows .NET Framework compiler. To run the desktop app from source, run `npm run setup:vips` once and then `npm run desktop`.
+The build downloads and verifies the pinned libvips archive and writes `dist\Stella-Drifter-Portable-v<version>-Windows-x64.exe` and `dist\Stella-Drifter-Setup-v<version>-Windows-x64.exe`. After a successful build, it clears superseded Stella Drifter EXEs and old release staging files from `dist`. It compiles the screen saver companion with the Windows .NET Framework compiler. To run the desktop app from source, run `npm run setup:vips` once and then `npm run desktop`.
 
 GitHub Actions builds and tests changes to `main` and pull requests. To publish a release, update the package version and lockfile, then push a matching version tag. The workflow publishes the portable EXE, installer, third-party source archive, and SHA-256 checksums together.
+
+## Create a tour
+
+In **Stella Drifter Options**, select a processed image and choose **Tour Editor** beside its dimensions. **Ctrl+Shift+T** opens the same editor. The editor uses the small overview tile that was created during import.
+
+1. Click the overview to add stops. Click a pin or an item in the **Stops** list to select it. Use **Move on map** to reposition a stop and **Move earlier** or **Move later** to change the order.
+2. Set the crop width, travel time to the next stop, and hold time. A hold time of zero continues straight to the next leg. Add a caption to a stop with a hold time to show it on screen during that hold. The last stop leads back to the first.
+3. Use **Preview tour** to review the timing and intended framing for your display. Playback caps zoom at the selected image’s native resolution. Choose **Save to image** to use the tour in the selected copy of the image. **Export JSON** creates a file you can reopen or share.
+4. Choose **Delete saved tour** to remove the selected image’s custom tour. The image then uses its bundled tour if one is available, or opens in Roam.
+
+Tours store the horizontal center, vertical center, and crop width as fractions of the full image, starting from the top left. You can open an exported tour on another resolution of the same framing. For a bundled tour, put the exported JSON in `tours/<catalog-image-id>.json`, for example [the Orion tour](tours/orion.json). All catalog resolutions with that framing can use it. For an image imported by hand, use its processed folder name as the image ID.
+
+The **Version** field tracks revisions of a tour, for example `1.0.0` or `1.1.0`. The file's `schemaVersion` identifies its format. A stop can also carry `media` entries with `type: "image"`, an `asset` filename, and `alt` text for future image overlays. The editor preserves those entries when saving or exporting.
 
 ## Use the CLI
 

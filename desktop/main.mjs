@@ -1,16 +1,18 @@
 import { app, BrowserWindow, dialog, ipcMain, net, protocol, screen, shell } from 'electron';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
-import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
+import { lstat, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ignoreMissing, importImage } from '../importer.mjs';
 import { defaultVips } from '../libvips.mjs';
 import { listLibrary, startServer } from '../server.mjs';
+import { newTour, parseTour } from '../public/tour.mjs';
+import { readImageTour, readTourJson, writeTourJson } from '../tour-files.mjs';
 import { downloadVariant, fetchThumbnail, loadCatalog, parseCatalog } from './download-catalog.mjs';
 import {
   bytesLabel, createLibraryStage, inspectLibrary, libraryUsage, removeLibraryStage,
-  removeProcessedImages, retryLibraryCleanup,
+  removeImageTour, removeProcessedImages, retryLibraryCleanup, saveImageTour,
 } from './library-storage.mjs';
 import { checkForUpdate, latestReleaseUrl, repositoryUrl } from './update-check.mjs';
 import { saveScreenSaver, screenSaverOptions, screenSaverPlayback } from './screen-saver.mjs';
@@ -21,6 +23,10 @@ const windowIcon = process.platform === 'win32' ? join(
   app.isPackaged ? process.resourcesPath : join(root, 'assets', 'icons'), 'StellaDrifter.ico',
 ) : undefined;
 const productName = 'Stella Drifter';
+const installedAppId = 'org.stelladrifter.desktop';
+const portablePath = process.env.PORTABLE_EXECUTABLE_FILE ?? '';
+const portableExecutable = app.isPackaged && isAbsolute(portablePath) ? portablePath : undefined;
+const taskbarAppId = portableExecutable ? installedAppId + '.portable' : installedAppId;
 const websiteUrl = 'https://squishyware.net/';
 const localAppData = process.env.LOCALAPPDATA || app.getPath('appData');
 const defaultProfile = join(localAppData, productName);
@@ -38,10 +44,12 @@ const settingsPath = join(profile, 'desktop-settings.json');
 const libraryOrigin = 'orion://library/';
 const viewerOrigin = 'orion://viewer/';
 const saverOptionsOrigin = 'orion://screen-saver/';
+const tourEditorOrigin = 'orion://tour-editor/';
 const configureSaver = app.commandLine.hasSwitch('configure-screensaver');
 let libraryWindow;
 let viewerWindow;
 let saverOptionsWindow;
+let tourEditor;
 let server;
 let library;
 let vips;
@@ -52,7 +60,7 @@ let closePromptOpen = false;
 let quitting = false;
 
 app.setName(productName);
-app.setAppUserModelId('org.stelladrifter.desktop');
+if (process.platform === 'win32') app.setAppUserModelId(taskbarAppId);
 mkdirSync(runtimeProfile, { recursive: true });
 app.setPath('userData', runtimeProfile);
 protocol.registerSchemesAsPrivileged([
@@ -122,6 +130,14 @@ async function initialize() {
       ['/launcher.css', ['launcher.css', 'text/css; charset=utf-8']],
       ['/screen-saver-options.mjs', ['screen-saver-options.mjs', 'text/javascript; charset=utf-8']],
     ]),
+    'tour-editor': new Map([
+      ['/', ['tour-editor.html', 'text/html; charset=utf-8']],
+      ['/launcher.css', ['launcher.css', 'text/css; charset=utf-8']],
+      ['/tour-editor.css', ['tour-editor.css', 'text/css; charset=utf-8']],
+      ['/tour-editor.mjs', ['tour-editor.mjs', 'text/javascript; charset=utf-8']],
+      ['/camera.mjs', ['../public/camera.mjs', 'text/javascript; charset=utf-8']],
+      ['/tour.mjs', ['../public/tour.mjs', 'text/javascript; charset=utf-8']],
+    ]),
   };
   protocol.handle('orion', async (request) => {
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });
@@ -179,6 +195,7 @@ async function initialize() {
       if (currentImport) currentImport.controller.abort(new Error(currentImport.cancelMessage));
     },
     'open-viewer': openViewer,
+    'open-tour-editor': openTourEditor,
   });
   secureHandlers('screen-saver', () => saverOptionsWindow, {
     options: async () => {
@@ -194,6 +211,32 @@ async function initialize() {
     fullscreen: () => viewerWindow.isFullScreen(),
     'toggle-fullscreen': () => saverMode ? true : toggleFullscreen(),
     exit: () => { viewerWindow.close(); },
+  });
+  secureHandlers('tour-editor', () => tourEditor?.window, {
+    options: tourEditorOptions,
+    'open-json': openTourJson,
+    'save-tour': (tour) => changeLibrary(async () => {
+      const context = tourEditor;
+      if (context.directory !== library) throw new Error('The library folder changed. Reopen Tour Editor.');
+      const saved = parseTour(tour, context.image);
+      await saveImageTour(context.directory, context.image, saved);
+      return saved;
+    }),
+    'delete-tour': (dirty) => changeLibrary(async () => {
+      const { window, directory, image } = tourEditor;
+      if (directory !== library) throw new Error('The library folder changed. Reopen Tour Editor.');
+      const { response } = await dialog.showMessageBox(window, {
+        type: 'warning', title: 'Delete saved tour?', message: 'Delete the saved tour for “' + image.title + '”?',
+        detail: 'This permanently removes the saved tour.' +
+          (dirty ? ' The unsaved edits in this editor will also be discarded.' : ''),
+        buttons: ['Cancel', 'Delete tour'], defaultId: 0, cancelId: 0,
+      });
+      if (response !== 1) return null;
+      await removeImageTour(directory, image);
+      const { tour } = await readImageTour(root, directory, image);
+      return { tour };
+    }),
+    'export-json': exportTourJson,
   });
   if (saverMode) return showScreenSaver(playback);
   if (configureSaver) return showScreenSaverOptions();
@@ -243,6 +286,86 @@ async function openWindowsScreenSaver() {
       else resolveSetup();
     });
   });
+}
+
+async function openTourEditor(id) {
+  if (tourEditor) {
+    focusWindow(tourEditor.window);
+    return;
+  }
+  await changeLibrary(async () => {
+    const directory = library;
+    const image = (await listLibrary(directory)).find(entry => entry.id === id);
+    if (!image) throw new Error('Select a processed image to edit its tour.');
+    const parent = libraryWindow;
+    const { workArea } = screen.getDisplayMatching(parent.getBounds());
+    const window = createWindow('tour-editor', {
+      parent, modal: true, title: 'Stella Drifter Tour Editor',
+      width: Math.min(1140, workArea.width), height: Math.min(790, workArea.height), minWidth: 540, minHeight: 450,
+    });
+    tourEditor = { window, directory, image };
+    window.on('closed', () => { tourEditor = undefined; });
+    window.webContents.on('will-prevent-unload', event => {
+      if (confirmDiscardTour(window)) event.preventDefault();
+    });
+    try {
+      await window.loadURL(tourEditorOrigin);
+      if (!window.isDestroyed()) focusWindow(window);
+    } catch (error) {
+      if (!window.isDestroyed()) window.close();
+      throw error;
+    }
+  });
+}
+
+async function tourEditorOptions() {
+  const { window, directory, image } = tourEditor;
+  const { bounds, scaleFactor } = screen.getDisplayMatching(window.getBounds());
+  const [existing, local] = await Promise.all([
+    readImageTour(root, directory, image),
+    lstat(join(directory, image.id, 'tour.json')).catch(ignoreMissing),
+  ]);
+  return { image, display: { width: bounds.width, height: bounds.height, scaleFactor },
+    hasSavedTour: Boolean(local?.isFile()), ...existing };
+}
+
+function confirmDiscardTour(window) {
+  return dialog.showMessageBoxSync(window, {
+    type: 'warning', title: 'Unsaved tour', message: 'Discard your unsaved tour changes?',
+    buttons: ['Keep editing', 'Discard changes'], defaultId: 0, cancelId: 0,
+  }) === 1;
+}
+
+async function openTourJson(dirty) {
+  const { window, image } = tourEditor;
+  if (dirty && !confirmDiscardTour(window)) return null;
+  const result = await dialog.showOpenDialog(window, {
+    title: 'Open a tour', properties: ['openFile', 'dontAddToRecent'],
+    filters: [{ name: 'Tour JSON', extensions: ['json'] }],
+  });
+  if (result.canceled || !result.filePaths.length) return null;
+  const imported = parseTour(await readTourJson(result.filePaths[0]), image, { allowOtherImage: true });
+  const target = newTour(image);
+  if (imported.imageId === target.imageId) return imported;
+  const { response } = await dialog.showMessageBox(window, {
+    type: 'question', title: 'Use tour with this image?',
+    message: 'Use this tour with “' + image.title + '”?',
+    detail: 'This tour was created for “' + imported.imageId + '”. Its stops will use the same relative positions.',
+    buttons: ['Cancel', 'Use tour'], defaultId: 0, cancelId: 0,
+  });
+  return response === 1 ? { ...imported, imageId: target.imageId, frame: target.frame } : null;
+}
+
+async function exportTourJson(tour) {
+  const { window, image } = tourEditor;
+  const validated = parseTour(tour, image);
+  const result = await dialog.showSaveDialog(window, {
+    title: 'Export tour', defaultPath: validated.imageId + '.json',
+    filters: [{ name: 'Tour JSON', extensions: ['json'] }],
+  });
+  if (result.canceled || !result.filePath) return null;
+  await writeTourJson(result.filePath, validated);
+  return basename(result.filePath);
 }
 
 async function showScreenSaver(playback) {
@@ -336,6 +459,16 @@ function createWindow(name, options) {
       contextIsolation: true, sandbox: true, nodeIntegration: false,
     },
   });
+  if (process.platform === 'win32' && app.isPackaged && !options.skipTaskbar) {
+    // The portable wrapper stays available when its extracted application files are removed.
+    const executable = portableExecutable ?? process.execPath;
+    window.setAppDetails({
+      appId: taskbarAppId,
+      appIconPath: executable,
+      relaunchCommand: '"' + executable + '"',
+      relaunchDisplayName: productName,
+    });
+  }
   window.setMenu(null);
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, target) => {

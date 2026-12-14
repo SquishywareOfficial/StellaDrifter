@@ -1,0 +1,130 @@
+.tour-editor { max-width: 1480px; padding: 20px clamp(16px, 3vw, 32px); }
+.editor-header, .panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.editor-header { margin-bottom: 16px; }
+.editor-header h1 { margin: 0; }
+.editor-actions { max-width: 550px; }
+.editor-actions .button-group { justify-content: flex-end; }
+.tour-editor h2 { margin: 0; font-size: 1rem; }
+.tour-editor p, .tour-editor output { margin: 0; color: var(--secondary); font-size: .85rem; }
+.tour-editor p[data-error] { color: #ffbaae; }
+#image-label { margin-top: 4px; overflow-wrap: anywhere; }
+.editor-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(326px, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+.map-panel, .editor-rail {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+.map-panel { overflow: hidden; }
+.map-panel .panel-heading { padding: 11px 14px; }
+.map-surface {
+  height: clamp(240px, calc(100vh - 320px), 660px);
+  background: #080d16;
+  border-block: 1px solid var(--line);
+}
+.map-surface canvas, .preview-frame canvas { display: block; width: 100%; height: 100%; }
+#map { cursor: crosshair; }
+#map[aria-disabled="true"] { cursor: default; }
+.preview-row {
+  display: grid;
+  grid-template-columns: minmax(135px, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+}
+.preview-frame {
+  min-width: 0;
+  height: 116px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #080d16;
+}
+.preview-controls { display: grid; justify-items: start; gap: 5px; }
+#preview-caption {
+  position: absolute;
+  max-height: 78%;
+  overflow: hidden;
+  inset: auto 6px 6px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #f4f0fb;
+  background: #090910d9;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: .73rem;
+  line-height: 1.24;
+  pointer-events: none;
+}
+.editor-rail { padding: 13px; }
+.metadata, .crop-fields, .timing-fields { display: grid; gap: 9px; }
+.metadata { grid-template-columns: minmax(0, 2fr) minmax(86px, 1fr); margin-bottom: 14px; }
+.crop-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.timing-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#stops { display: grid; gap: 4px; max-height: 132px; overflow: auto; list-style: none; padding: 3px; margin: 7px -3px; }
+#stops:empty { display: none; }
+#stops button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 4px 8px;
+  text-align: start;
+}
+#stops button[aria-pressed="true"], #move-pin[aria-pressed="true"] { border-color: #b9a5e3; background: #29314a; }
+.pin-number {
+  flex: none;
+  min-width: 23px;
+  border-radius: 5px;
+  background: #33274a;
+  color: #eee0ff;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stop-name { overflow: hidden; text-overflow: ellipsis; }
+#empty-stops { padding: 12px 0 4px; }
+#stop-fields {
+  min-width: 0;
+  display: grid;
+  gap: 11px;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+#stop-title { padding: 0 8px 0 0; font-weight: 650; }
+.stop-actions button { min-height: 29px; padding: 3px 7px; font-size: .77rem; }
+.tour-editor .field label { font-size: .8rem; }
+.tour-editor .field span { color: var(--secondary); font-weight: 400; }
+.tour-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  resize: vertical;
+  padding: 6px 9px;
+  color: inherit;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #101824;
+}
+.tour-editor textarea:focus-visible { outline: 2px solid #cbb4f0; outline-offset: 2px; }
+#caption-hint { margin-top: 4px; }
+#editor-status { min-height: 1.5em; margin-top: 4px; overflow-wrap: anywhere; text-align: end; }
+@media (max-width: 820px) {
+  .editor-grid { grid-template-columns: 1fr; }
+  .map-surface { height: clamp(220px, 48vh, 410px); }
+}

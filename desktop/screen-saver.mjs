@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ignoreMissing } from '../importer.mjs';
-import { imageTourPath, listLibrary } from '../server.mjs';
+import { listLibrary } from '../server.mjs';
+import { readImageTour } from '../tour-files.mjs';
 
 const settingsName = 'screensaver-settings.json';
 const roamSpeeds = new Map([['very-slow', '0.125'], ['slow', '0.25'], ['roam', '1']]);
@@ -27,8 +28,8 @@ function motionFor(motion, hasTour) {
 
 export async function screenSaverOptions(appRoot, profile, library) {
   const [images, selection] = await Promise.all([listLibrary(library), readSelection(profile, library)]);
-  const choices = await Promise.all(images.map(async ({ id, title }) => ({
-    id, title, hasTour: Boolean(await imageTourPath(appRoot, library, id)),
+  const choices = await Promise.all(images.map(async image => ({
+    id: image.id, title: image.title, hasTour: Boolean((await readImageTour(appRoot, library, image)).tour),
   })));
   const image = choices.find(({ id }) => id === selection.imageId) ?? choices[0];
   return { images: choices, imageId: image?.id, motion: motionFor(selection.motion, image?.hasTour) };
@@ -37,7 +38,7 @@ export async function screenSaverOptions(appRoot, profile, library) {
 export async function saveScreenSaver(appRoot, profile, library, imageId, motion) {
   const image = (await listLibrary(library)).find(({ id }) => id === imageId);
   if (!image) throw new Error('Choose an image from your library.');
-  const hasTour = motion === 'tour' && Boolean(await imageTourPath(appRoot, library, image.id));
+  const hasTour = motion === 'tour' && Boolean((await readImageTour(appRoot, library, image)).tour);
   if (motionFor(motion, hasTour) !== motion) throw new Error('Choose a playback mode available for this image.');
 
   const settings = { library, imageId, motion, preview: join(library, image.overview.slice('/assets/'.length)) };
@@ -55,7 +56,7 @@ export async function screenSaverPlayback(appRoot, profile, library) {
   const image = settings.imageId ? images.find(({ id }) => id === settings.imageId) : images[0];
   if (!image) return null;
 
-  const hasTour = settings.motion === 'tour' && Boolean(await imageTourPath(appRoot, library, image.id));
+  const hasTour = settings.motion === 'tour' && Boolean((await readImageTour(appRoot, library, image)).tour);
   const motion = motionFor(settings.motion, hasTour);
   return {
     image: image.id, fps: '25', mode: motion === 'tour' ? 'tour' : 'roam',

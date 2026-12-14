@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('orionLibrary', {
   importTiff: (name) => invoke('import-tiff', name),
   cancelImport: () => invoke('cancel-import'),
   openViewer: (id) => invoke('open-viewer', id),
+  openTourEditor: (id) => invoke('open-tour-editor', id),
   onProgress: (listener) => {
     ipcRenderer.on('library:progress', (_event, value) => listener(value));
   },

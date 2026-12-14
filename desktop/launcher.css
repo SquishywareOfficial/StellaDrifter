@@ -43,11 +43,18 @@ h1 {
   font-size: .90rem;
   margin-bottom: 6px;
 }
+.image-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+.image-details button { flex: none; }
 #dimensions, #file-name {
   display: block;
   color: var(--secondary);
   font-size: .82rem;
-  margin-top: 7px;
 }
 #file-name { margin: 0 0 6px; overflow-wrap: anywhere; }
 button, select, input {

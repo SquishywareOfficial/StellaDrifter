@@ -2,6 +2,7 @@ import { lstat, mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, rmdir, 
 import { basename, dirname, join, relative } from 'node:path';
 import { ignoreMissing, imageIdPattern } from '../importer.mjs';
 import { listLibrary } from '../server.mjs';
+import { writeTourJson } from '../tour-files.mjs';
 
 const stagePrefix = '.stella-work-';
 const stageName = /^\.stella-work-[a-z0-9]{6}$/i;
@@ -106,6 +107,23 @@ export async function removeProcessedImages(library, images) {
     failures.push('Cleanup could not free ' + bytesLabel(remaining.bytes) + '. ' + error.message);
   }
   return { removed, failures };
+}
+
+export async function saveImageTour(library, image, tour) {
+  const stage = await createLibraryStage(library);
+  try {
+    const { path } = await checkPreparedImage(stage.root, image);
+    await writeTourJson(join(path, 'tour.json'), tour, join(stage.payload, 'tour.json'));
+  } finally {
+    await removeLibraryStage(stage);
+  }
+}
+
+export async function removeImageTour(library, image) {
+  const { path } = await checkPreparedImage(await realpath(library), image);
+  const tour = join(path, 'tour.json');
+  await checkedChild(path, tour, 'file');
+  await unlink(tour);
 }
 
 export async function createLibraryStage(library) {

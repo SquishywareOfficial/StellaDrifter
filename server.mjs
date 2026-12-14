@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { ignoreMissing, imageIdPattern } from './importer.mjs';
+import { readImageTour } from './tour-files.mjs';
 
 const address = '127.0.0.1';
 const product = 'stella-drifter';
@@ -24,7 +25,7 @@ const contentPolicy = "default-src 'self'; img-src 'self' blob: data:; style-src
   "script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'";
 const publicFiles = new Map([
   ['/', 'index.html'], ['/viewer.css', 'viewer.css'], ['/viewer.mjs', 'viewer.mjs'],
-  ['/camera.mjs', 'camera.mjs'],
+  ['/camera.mjs', 'camera.mjs'], ['/tour.mjs', 'tour.mjs'],
 ]);
 
 export async function startServer({ appRoot, library, port, open, fullscreen, quiet = false }) {
@@ -89,8 +90,11 @@ async function serve(request, response, { appRoot, library, libraryKey, host, os
 
   const tour = path.match(/^\/api\/tour\/([a-z0-9][a-z0-9-]{0,63})$/);
   if (tour) {
-    const file = await imageTourPath(appRoot, library, tour[1]);
-    if (file) return streamFile(request, response, file);
+    const image = await readLibraryImage(library, tour[1]);
+    if (image) {
+      const result = await readImageTour(appRoot, library, image);
+      if (result.tour) return sendJson(request, response, result.tour);
+    }
     return response.writeHead(404).end();
   }
 
@@ -107,16 +111,6 @@ export async function listLibrary(library) {
     .filter((entry) => entry.isDirectory() && imageIdPattern.test(entry.name))
     .map((entry) => readLibraryImage(library, entry.name)));
   return images.filter(Boolean).sort((a, b) => a.title.localeCompare(b.title));
-}
-
-export async function imageTourPath(appRoot, library, id) {
-  const file = join(library, id, 'tour.json');
-  if ((await stat(file).catch(ignoreMissing))?.isFile()) return file;
-  if (id === 'orion' || (await readLibraryImage(library, id))?.catalog?.imageId === 'orion') {
-    const bundled = join(appRoot, 'tour.json');
-    if ((await stat(bundled).catch(ignoreMissing))?.isFile()) return bundled;
-  }
-  return null;
 }
 
 async function readLibraryImage(library, id) {

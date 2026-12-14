@@ -6,8 +6,12 @@ import test from 'node:test';
 import { downloadVariant, loadCatalog, parseCatalog } from '../desktop/download-catalog.mjs';
 import {
   createLibraryStage, inspectLibrary, libraryUsage, removeLibraryStage, removeProcessedImages, retryLibraryCleanup,
+  removeImageTour, saveImageTour,
 } from '../desktop/library-storage.mjs';
 import { saveScreenSaver, screenSaverOptions, screenSaverPlayback } from '../desktop/screen-saver.mjs';
+import { newTour, parseTour } from '../public/tour.mjs';
+import { listLibrary, startServer } from '../server.mjs';
+import { readImageTour, writeTourJson } from '../tour-files.mjs';
 
 const bundled = parseCatalog(JSON.parse(await readFile(new URL('../StellaDrifterDownloads.json', import.meta.url), 'utf8')));
 
@@ -133,7 +137,10 @@ test('the screen saver defaults to slow playback and reads its selection from th
   await mkdir(profile);
   await createPrepared(library, 'orion');
   await createPrepared(library, 'second');
-  await writeFile(join(root, 'tour.json'), '{}');
+  await mkdir(join(root, 'tours'));
+  await writeFile(join(root, 'tours', 'orion.json'), JSON.stringify({
+    legSeconds: 30, poses: [[.25, .25, .2], [.75, .75, .2]],
+  }));
   const desktopSettings = JSON.stringify({ library });
   await writeFile(join(profile, 'desktop-settings.json'), desktopSettings);
 
@@ -155,6 +162,71 @@ test('the screen saver defaults to slow playback and reads its selection from th
   assert.equal((await screenSaverPlayback(root, profile, library)).mode, 'tour');
 });
 
+test('bundled tours follow catalog images across resolutions and local tours take priority', async (t) => {
+  const root = await makeFixture(t);
+  const library = join(root, 'library');
+  await createPrepared(library, 'carina', {
+    width: 45680, height: 28406, catalog: { imageId: 'carina', variantId: 'print' },
+  });
+  await createPrepared(library, 'carina-2', {
+    width: 2000, height: 1244, catalog: { imageId: 'carina', variantId: 'preview' },
+  });
+  await createPrepared(library, 'carina-crop', {
+    width: 2000, height: 2000, catalog: { imageId: 'carina', variantId: 'crop' },
+  });
+  const images = await listLibrary(library);
+  const preview = images.find(image => image.id === 'carina-2');
+  const bundledTour = {
+    ...newTour(preview),
+    stops: [
+      { pose: [.25, .4, .18], travelSeconds: 20, holdSeconds: 5, caption: 'First stop',
+        media: [{ type: 'image', asset: 'dust-detail.webp', alt: 'Dust detail' }] },
+      { pose: [.75, .6, .3], travelSeconds: 15, holdSeconds: 0 },
+    ],
+  };
+  await mkdir(join(root, 'tours'));
+  await writeTourJson(join(root, 'tours', 'carina.json'), bundledTour);
+  const server = await startServer({ appRoot: root, library, port: 0, quiet: true });
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const tourUrl = id => 'http://127.0.0.1:' + server.address().port + '/api/tour/' + id;
+  for (const id of ['carina', 'carina-2']) {
+    assert.deepEqual(await (await fetch(tourUrl(id))).json(), bundledTour);
+  }
+  assert.equal((await fetch(tourUrl('carina-crop'))).status, 404);
+
+  const edited = { ...bundledTour, version: '1.1.0' };
+  const validated = parseTour(edited, preview);
+  await saveImageTour(library, preview, validated);
+  const saved = JSON.parse(await readFile(join(library, preview.id, 'tour.json'), 'utf8'));
+  assert.deepEqual(saved.poses, edited.stops.map(stop => stop.pose));
+  assert.equal(saved.legSeconds, 20);
+  assert.deepEqual(await (await fetch(tourUrl('carina-2'))).json(), edited);
+  assert.deepEqual(await (await fetch(tourUrl('carina'))).json(), bundledTour);
+  assert.equal((await inspectLibrary(library)).find(image => image.id === preview.id).hasTour, true);
+  await writeFile(join(library, preview.id, 'tour.json'), 'Broken JSON');
+  const fallback = await readImageTour(root, library, preview);
+  assert.equal(fallback.source, 'bundled');
+  assert.match(fallback.warning, /not valid JSON/);
+  assert.deepEqual(await (await fetch(tourUrl('carina-2'))).json(), bundledTour);
+  await removeImageTour(library, preview);
+  await assert.rejects(lstat(join(library, preview.id, 'tour.json')), { code: 'ENOENT' });
+  assert.equal((await lstat(join(library, preview.id, 'image.dzi'))).isFile(), true);
+  assert.deepEqual(await (await fetch(tourUrl('carina-2'))).json(), bundledTour);
+});
+
+test('saving a tour rejects a linked destination', async (t) => {
+  const root = await makeFixture(t);
+  const library = join(root, 'library');
+  await createPrepared(library, 'carina');
+  const [image] = await listLibrary(library);
+  const external = join(root, 'external-folder');
+  await mkdir(external);
+  await symlink(external, join(library, image.id, 'tour.json'), 'junction');
+  await assert.rejects(saveImageTour(library, image, newTour(image)), /regular file/);
+  await assert.rejects(removeImageTour(library, image), /outside the expected library location/);
+  assert.equal((await lstat(join(library, image.id, 'tour.json'))).isSymbolicLink(), true);
+});
+
 async function makeFixture(t) {
   const parent = await realpath(tmpdir());
   const directory = await mkdtemp(join(parent, 'stella-library-test-'));
@@ -166,12 +238,12 @@ async function makeFixture(t) {
   return directory;
 }
 
-async function createPrepared(library, id) {
+async function createPrepared(library, id, { width = 800, height = 600, catalog } = {}) {
   const directory = join(library, id);
   await mkdir(join(directory, 'image_files', '9'), { recursive: true });
   await writeFile(join(directory, 'image_files', '9', '0_0.png'), 'tile fixture');
   await writeFile(join(directory, 'manifest.json'), JSON.stringify({
-    id, title: id, width: 800, height: 600, overviewLevel: 9,
+    id, title: id, width, height, overviewLevel: 9, catalog,
   }));
-  await writeFile(join(directory, 'image.dzi'), '<Image><Size Width="800" Height="600"/></Image>');
+  await writeFile(join(directory, 'image.dzi'), '<Image><Size Width="' + width + '" Height="' + height + '"/></Image>');
 }

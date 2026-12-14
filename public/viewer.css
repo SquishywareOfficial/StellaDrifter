@@ -39,6 +39,28 @@ html.screensaver, .screensaver * { cursor: none !important; }
   margin: 0;
   letter-spacing: -0.043em;
 }
+#stop-caption {
+  position: fixed;
+  z-index: 2;
+  bottom: clamp(88px, 11vh, 140px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(44rem, calc(100vw - 32px));
+  max-height: 45vh;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  pointer-events: none;
+  margin: 0;
+  padding: .55em .95em;
+  text-align: center;
+  font-size: clamp(16px, 2.2vw, 26px);
+  line-height: 1.35;
+  border-radius: 9px;
+  background: #090910d9;
+}
+.screensaver #stop-caption { bottom: 7vh; }
 #controls {
   display: flex;
   align-items: center;
@@ -118,6 +140,7 @@ option { background: #16151e; color: #fff; }
 @media (max-width: 600px) {
   #controls { flex-wrap: wrap; justify-content: center; width: max-content; gap: 4px; padding: 6px; }
   .image-select select { max-width: 130px; }
+  #stop-caption { bottom: 120px; }
 }
 @media (max-width: 420px) {
   .modes button { padding: 0 7px; }

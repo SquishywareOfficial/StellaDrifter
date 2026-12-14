@@ -1,7 +1,8 @@
 import {
   chooseRoamStart, chooseRoamTarget, clampPose, createCoverage, cropFor, interpolate, makeGeometry, safeStart,
-  seededRandom, tourPose, validTour,
+  seededRandom,
 } from './camera.mjs';
+import { createTourTimeline, parseTour } from './tour.mjs';
 
 const params = new URLSearchParams(location.search);
 const screensaver = params.get('screensaver') === '1';
@@ -10,6 +11,7 @@ const player = document.querySelector('#player');
 const image = document.querySelector('#image');
 const status = document.querySelector('#status');
 const caption = document.querySelector('#caption');
+const stopCaption = document.querySelector('#stop-caption');
 const title = document.querySelector('#title');
 const credit = document.querySelector('#credit');
 const images = document.querySelector('#images');
@@ -188,14 +190,16 @@ async function loadImage(entry) {
   title.textContent = entry.title;
   credit.hidden = entry.id !== 'orion' && entry.catalog?.imageId !== 'orion';
   caption.hidden = true;
+  showStopCaption('');
   document.title = entry.title + ' · Stella Drifter';
   showStatus('Loading ' + entry.title + '…');
   try {
-    const [newTour, newCoverage] = await Promise.all([loadTour(entry.id), loadCoverage(entry.overview)]);
+    const requestedMode = params.get('mode');
+    const tourRequest = screensaver && requestedMode === 'roam' ? null : loadTour(entry);
+    const [newTour, newCoverage] = await Promise.all([tourRequest, loadCoverage(entry.overview)]);
     if (generation !== activeGeneration) return;
     tour = newTour;
     coverage = newCoverage;
-    const requestedMode = params.get('mode');
     mode = tour && requestedMode !== 'roam' ? 'tour' : 'roam';
     await new Promise((resolve, reject) => {
       const onOpen = () => {
@@ -223,10 +227,10 @@ async function loadImage(entry) {
     updateGeometry();
     if (mode === 'roam') {
       startRoam();
+      applyPose(pose);
     } else {
-      pose = tourPose(tour, 0, geometry);
+      applyTourFrame(0);
     }
-    applyPose(pose);
     ready = true;
     caption.hidden = false;
     showStatus('');
@@ -243,13 +247,11 @@ async function loadImage(entry) {
   }
 }
 
-async function loadTour(id) {
-  const result = await fetch('/api/tour/' + id);
+async function loadTour(entry) {
+  const result = await fetch('/api/tour/' + entry.id);
   if (result.status === 404) return null;
   if (!result.ok) throw new Error('The tour could not be opened.');
-  const value = await result.json();
-  if (!validTour(value)) throw new Error('The tour file contains invalid camera poses.');
-  return value;
+  return createTourTimeline(parseTour(await result.json(), entry));
 }
 
 async function loadCoverage(url) {
@@ -283,10 +285,11 @@ function changeMode(next) {
   mode = next;
   elapsed = 0;
   previousTime = undefined;
+  showStopCaption('');
   if (mode === 'roam') {
     startRoam();
   } else {
-    path = { from: pose, to: tourPose(tour, 0, geometry), start: 0, end: tourEntrySeconds };
+    path = { from: pose, to: tour.at(0, geometry).pose, start: 0, end: tourEntrySeconds };
   }
   applyPose(pose);
   updateControls();
@@ -339,13 +342,25 @@ function frame(now) {
     if (nextFrame < now - interval) nextFrame = now;
     nextFrame += interval;
     if (mode === 'roam' && elapsed >= path.end) setPath(path.to);
-    const onPath = path && (mode === 'roam' || elapsed < path.end);
-    const nextPose = onPath
-      ? interpolate(path.from, path.to, (elapsed - path.start) / (path.end - path.start))
-      : tourPose(tour, elapsed - (path?.end ?? 0), geometry);
-    applyPose(nextPose);
+    if (path && (mode === 'roam' || elapsed < path.end)) {
+      applyPose(interpolate(path.from, path.to, (elapsed - path.start) / (path.end - path.start)));
+    } else {
+      applyTourFrame(elapsed - (path?.end ?? 0));
+    }
   }
   frameId = requestAnimationFrame(frame);
+}
+
+function applyTourFrame(seconds) {
+  const sample = tour.at(seconds, geometry);
+  applyPose(sample.pose);
+  showStopCaption(sample.caption);
+}
+
+function showStopCaption(text) {
+  if (stopCaption.textContent === text) return;
+  stopCaption.textContent = text;
+  stopCaption.hidden = !text;
 }
 
 function applyPose(next, force = false) {

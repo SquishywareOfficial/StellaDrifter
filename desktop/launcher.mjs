@@ -8,6 +8,7 @@ const directory = document.querySelector('#directory');
 const chooseFolder = document.querySelector('#choose-folder');
 const pickTiff = document.querySelector('#pick-tiff');
 const openViewer = document.querySelector('#open-viewer');
+const openTourEditor = document.querySelector('#open-tour-editor');
 const form = document.querySelector('#import-form');
 const filename = document.querySelector('#file-name');
 const imageName = document.querySelector('#image-name');
@@ -126,6 +127,13 @@ cancelImport.addEventListener('click', async () => {
   }
 });
 openViewer.addEventListener('click', () => act('open', () => api.openViewer(imageSelect.value)));
+openTourEditor.addEventListener('click', () => act('open', () => api.openTourEditor(imageSelect.value)));
+document.addEventListener('keydown', event => {
+  if (event.code !== 'KeyT' || !event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || event.repeat) return;
+  if (openTourEditor.disabled || document.querySelector('dialog[open]')) return;
+  event.preventDefault();
+  openTourEditor.click();
+});
 api.onProgress((value) => {
   if (!processing() || canceling) return;
   if (value.phase === 'download') {
@@ -252,6 +260,7 @@ function updateControls() {
   imageSelect.disabled = busy || !images.length;
   downloadImage.disabled = busy;
   openViewer.disabled = busy || !imageSelect.value;
+  openTourEditor.disabled = busy || Boolean(draft) || !imageSelect.value;
   pickTiff.disabled = busy;
   chooseFolder.disabled = busy;
   manageLibrary.disabled = busy;

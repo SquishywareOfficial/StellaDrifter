@@ -3,8 +3,9 @@ import test from 'node:test';
 import { readFile } from 'node:fs/promises';
 import {
   chooseRoamStart, chooseRoamTarget, clampPose, createCoverage, cropFor, isCoveredPath,
-  makeGeometry, seededRandom, tourPose, validTour,
+  makeGeometry, seededRandom,
 } from '../public/camera.mjs';
+import { createTourTimeline, parseTour } from '../public/tour.mjs';
 
 const geometry = makeGeometry(55320, 57844, 2752, 1152, 1.25);
 
@@ -19,12 +20,36 @@ test('ultrawide crops stay in bounds and stop at the physical pixel limit', () =
 });
 
 test('Orion tour returns to its first pose at 150 seconds', async () => {
-  const tour = JSON.parse(await readFile(new URL('../tour.json',import.meta.url),'utf8'));
-  assert.ok(validTour(tour));
-  assert.deepEqual(tourPose(tour,0,geometry), tourPose(tour,150,geometry));
-  assert.equal(tourPose(tour,60,geometry)[2], geometry.minWidth);
-  assert.ok(tourPose(tour,150 - 1e-6,geometry).every((v,i) =>
-    Math.abs(v - tourPose(tour,0,geometry)[i]) < 1e-10));
+  const image = { id: 'orion', title: 'Orion Nebula', width: 55320, height: 57844 };
+  const data = JSON.parse(await readFile(new URL('../tours/orion.json', import.meta.url), 'utf8'));
+  const timeline = createTourTimeline(parseTour(data, image));
+  const at = seconds => timeline.at(seconds, geometry).pose;
+  assert.equal(timeline.duration, 150);
+  assert.deepEqual(at(0), at(150));
+  assert.equal(at(60)[2], geometry.minWidth);
+  assert.ok(at(150 - 1e-6).every((value, index) => Math.abs(value - at(0)[index]) < 1e-10));
+});
+
+test('tour playback holds a stop, displays its caption, and eases into the next stop', () => {
+  const image = { id: 'nebula', title: 'Nebula', width: 40000, height: 20000 };
+  const timeline = createTourTimeline(parseTour({
+    schemaVersion: 1, version: '1.1.0', title: 'Nebula tour', imageId: image.id, frame: image,
+    stops: [
+      { pose: [.25, .4, .18], travelSeconds: 5, holdSeconds: 3, caption: 'First stop' },
+      { pose: [.75, .6, .3], travelSeconds: 7, holdSeconds: 2, caption: 'Second stop' },
+    ],
+  }, image));
+  const at = seconds => timeline.at(seconds, geometry);
+  assert.equal(timeline.duration, 17);
+  assert.deepEqual(at(0), { pose: [.25, .4, .18], caption: 'First stop' });
+  assert.deepEqual(at(2.99), at(0));
+  assert.deepEqual(at(3), { pose: at(0).pose, caption: '' });
+  assert.equal(at(5.5).pose[0], .5);
+  assert.equal(at(5.5).caption, '');
+  assert.deepEqual(at(8), { pose: [.75, .6, .3], caption: 'Second stop' });
+  assert.deepEqual(at(9.99), at(8));
+  assert.equal(at(10).caption, '');
+  assert.deepEqual(at(17), at(0));
 });
 
 test('Roam starts in different covered regions and repeats a start with the same seed', () => {

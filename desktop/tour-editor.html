@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stella Drifter Tour Editor</title>
+  <link rel="stylesheet" href="/launcher.css">
+  <link rel="stylesheet" href="/tour-editor.css">
+  <script type="module" src="/tour-editor.mjs"></script>
+</head>
+<body>
+  <main class="tour-editor">
+    <header class="editor-header">
+      <div>
+        <h1>Tour Editor</h1>
+        <p id="image-label"></p>
+      </div>
+      <div class="editor-actions">
+        <div class="button-group">
+          <button type="button" id="delete-saved-tour" class="danger" hidden>Delete saved tour</button>
+          <button type="button" id="open-json" disabled>Open JSON…</button>
+          <button type="button" id="export-json" disabled>Export JSON…</button>
+          <button type="button" id="save-tour" class="primary" disabled>Save to image</button>
+        </div>
+        <p id="editor-status" role="status">Loading the image overview…</p>
+      </div>
+    </header>
+    <div class="editor-grid" id="workspace" hidden>
+      <section class="map-panel" aria-labelledby="map-title">
+        <div class="panel-heading">
+          <h2 id="map-title">Overview map</h2>
+          <p id="map-instructions">Click the map to add a stop. Click a pin to select it.</p>
+        </div>
+        <div class="map-surface">
+          <canvas id="map" role="img" aria-label="Image overview with the tour route and selected crop"></canvas>
+        </div>
+        <div class="preview-row">
+          <div class="preview-frame">
+            <canvas id="tour-preview" role="img" aria-label="Preview of the crop on this display"></canvas>
+            <p id="preview-caption" hidden></p>
+          </div>
+          <div class="preview-controls">
+            <h2>Framing preview</h2>
+            <p id="display-label"></p>
+            <button type="button" id="preview-tour" disabled>Preview tour</button>
+            <output id="tour-length"></output>
+          </div>
+        </div>
+      </section>
+      <section class="editor-rail" aria-labelledby="stops-title">
+        <div class="metadata">
+          <div class="field">
+            <label for="tour-title">Tour title</label>
+            <input id="tour-title" maxlength="120" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="tour-version">Version</label>
+            <input id="tour-version" maxlength="32" placeholder="1.0.0" spellcheck="false" autocomplete="off">
+          </div>
+        </div>
+        <div class="panel-heading stops-heading">
+          <h2 id="stops-title">Stops</h2>
+          <button type="button" id="add-stop">Add stop</button>
+        </div>
+        <ol id="stops" aria-label="Stops in playback order"></ol>
+        <p id="empty-stops">Add two or more stops to make a loop.</p>
+        <fieldset id="stop-fields" disabled hidden>
+          <legend id="stop-title"></legend>
+          <div class="button-group stop-actions">
+            <button type="button" id="move-pin" aria-pressed="false">Move on map</button>
+            <button type="button" id="earlier">Move earlier</button>
+            <button type="button" id="later">Move later</button>
+            <button type="button" id="remove-stop">Remove</button>
+          </div>
+          <div class="crop-fields">
+            <div class="field">
+              <label for="stop-x">X position (%)</label>
+              <input id="stop-x" type="number" min="0" max="100" step="any" required>
+            </div>
+            <div class="field">
+              <label for="stop-y">Y position (%)</label>
+              <input id="stop-y" type="number" min="0" max="100" step="any" required>
+            </div>
+            <div class="field">
+              <label for="stop-width">Crop width (%)</label>
+              <input id="stop-width" type="number" min="0" max="100" step="any" required>
+            </div>
+          </div>
+          <div class="timing-fields">
+            <div class="field">
+              <label for="stop-travel">Travel to next (s)</label>
+              <input id="stop-travel" type="number" min="0" step="any" required>
+            </div>
+            <div class="field">
+              <label for="stop-hold">Hold time (s)</label>
+              <input id="stop-hold" type="number" min="0" step="any" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="stop-caption">On-screen caption <span>(optional)</span></label>
+            <textarea id="stop-caption" rows="3" maxlength="500" aria-describedby="caption-hint"></textarea>
+            <p id="caption-hint">Shown while this stop holds.</p>
+          </div>
+        </fieldset>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

@@ -31,21 +31,6 @@ export function interpolate(from, to, t) {
   ];
 }
 
-export function tourPose(tour, seconds, geometry) {
-  const leg = seconds / tour.legSeconds;
-  const index = Math.floor(leg);
-  const start = tour.poses[index % tour.poses.length];
-  const end = tour.poses[(index + 1) % tour.poses.length];
-  return interpolate(clampPose(start, geometry), clampPose(end, geometry), leg - index);
-}
-
-export function validTour(tour) {
-  return Number.isFinite(tour?.legSeconds) && tour.legSeconds > 0 &&
-    Array.isArray(tour.poses) && tour.poses.length >= 2 &&
-    tour.poses.every((pose) => Array.isArray(pose) && pose.length === 3 &&
-      pose.every((n) => Number.isFinite(n) && n >= 0 && n <= 1) && pose[2] > 0);
-}
-
 export function createCoverage(width, height, rgba) {
   const blank = new Uint8Array(width * height);
   for (let i = 0; i < blank.length; i++) {
